@@ -130,3 +130,4 @@ npm run build
 - [Learning Notes](docs/LEARNING_NOTES.md)
 - [Resume Evidence](docs/RESUME_EVIDENCE.md)
 - [Deployment Guide](docs/DEPLOYMENT.md)
+- [Interview Demo Script](docs/DEMO_SCRIPT.md)

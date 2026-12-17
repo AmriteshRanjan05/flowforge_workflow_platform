@@ -1,12 +1,12 @@
 # Build Status — FlowForge
 
 ## Current Phase
-- **Current Phase:** Phase 4 — FlowForge Final Validation *(Complete — FlowForge MVP Acceptance Criteria Met)*
-- **Exact Next Task:** Proceed to **Phase 5 — Nexus Initialization** in `../nexus-resource-booking/` (note: install `go` via `brew install go` before Phase 5 starts).
+- **Current Phase:** Phase 9 — Deployment and Portfolio Readiness *(Complete)*
+- **Exact Next Task:** Proceed to **Phase 10 — Final Engineering and Resume Review** across both repositories.
 
 ## Git Status
 - **Current Branch:** `main` (tracking `origin/main` at `https://github.com/AmriteshRanjan05/flowforge_workflow_platform.git`)
-- **Last Successful Commit Before Phase 4 Commit:** `e50d302` (`feat: implement FlowForge SaaS frontend screens and Vitest component tests`).
+- **Last Successful Commit Before Phase 9 Commit:** `456610a` (`docs: complete FlowForge Phase 4 validation, screenshots, architecture diagram, and accessibility polish`).
 
 ## Completed Tasks
 - [x] Phase 0: Environment audit, workspace docs, and 11 repository docs created.
@@ -14,6 +14,7 @@
 - [x] Phase 2: Complete multi-tenant backend (12-table Prisma schema, migration, seed, Argon2id cookie auth, `OWNER`/`ADMIN`/`MEMBER` RBAC, invitations, workflow templates/instances/transitions, comments, activity, notifications, real MySQL dashboard, OpenAPI/Swagger UI, `10/10` unit & MySQL integration tests).
 - [x] Phase 3: Complete React 19 SaaS frontend wired to `/api/v1` + `5/5` frontend tests.
 - [x] Phase 4: Re-verified full backend (`10/10`) and frontend (`5/5`) suites, fixed `<Link><Button>` nested interactive accessibility issue via `buttonClasses()`, verified live browser E2E flows across desktop (`1280x800`) and mobile (`390x844`) against Express + Docker MySQL 8.4 with zero console/network errors, captured real screenshots (`assets/dashboard.png`, `assets/instance-detail.png`), added `assets/architecture.svg`, and finalized README + resume evidence.
+- [x] Phase 9: Added multi-stage `backend/Dockerfile`, `frontend/Dockerfile`, `frontend/nginx.conf`, and `.dockerignore` files; verified `docker build` for both images; updated CI with `docker` build verification job; wrote comprehensive AWS reference architecture, Kubernetes vs. ECS Fargate evaluation, and `docs/DEMO_SCRIPT.md`.
 
 ## Incomplete Tasks
 - None for FlowForge MVP (Phases 1–4 complete; Phase 9 covers cross-project deployment & portfolio polish after Nexus).
