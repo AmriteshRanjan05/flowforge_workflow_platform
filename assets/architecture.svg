@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 580" width="1040" height="580" role="img" aria-label="FlowForge Multi-Tenant Workflow Platform Architecture">
+  <defs>
+    <style>
+      .title { font: 700 22px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #0f172a; }
+      .subtitle { font: 400 13px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #475569; }
+      .box-title { font: 700 14px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #0f172a; }
+      .box-text { font: 400 12px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #334155; }
+      .pill { font: 600 11px ui-monospace, SFMono-Regular, Menlo, monospace; fill: #312e81; }
+      .arrow-label { font: 600 11px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; fill: #4f46e5; }
+    </style>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#4f46e5" />
+    </marker>
+  </defs>
+
+  <rect width="1040" height="580" fill="#f8fafc" rx="16" />
+  <text x="40" y="46" class="title">FlowForge — Multi-Tenant Workflow Management Architecture</text>
+  <text x="40" y="68" class="subtitle">React 19 + TypeScript + Express 5 + Prisma 7 + MySQL 8.4 (InnoDB)</text>
+
+  <!-- Frontend -->
+  <rect x="40" y="100" width="260" height="420" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" />
+  <rect x="40" y="100" width="260" height="42" rx="12" fill="#eef2ff" />
+  <text x="60" y="126" class="box-title">Frontend (React 19 + Vite)</text>
+  <text x="60" y="168" class="box-text">• AuthProvider + Org Switcher</text>
+  <text x="60" y="190" class="box-text">• Typed Fetch Client (src/api/)</text>
+  <text x="60" y="212" class="box-text">• Tailwind CSS v4 + Lucide Icons</text>
+  <rect x="58" y="236" width="224" height="260" rx="8" fill="#f8fafc" stroke="#e2e8f0" />
+  <text x="72" y="260" class="box-title">SaaS Screens</text>
+  <text x="72" y="284" class="box-text">1. Login &amp; Registration</text>
+  <text x="72" y="306" class="box-text">2. Workspaces &amp; Invitations</text>
+  <text x="72" y="328" class="box-text">3. Live Operational Dashboard</text>
+  <text x="72" y="350" class="box-text">4. Workflow Templates &amp; Builder</text>
+  <text x="72" y="372" class="box-text">5. Task Assignments &amp; Filters</text>
+  <text x="72" y="394" class="box-text">6. Instance Stage Transitions</text>
+  <text x="72" y="416" class="box-text">7. Comments &amp; Audit Activity</text>
+  <text x="72" y="438" class="box-text">8. Team RBAC Management</text>
+  <text x="72" y="460" class="box-text">9. Settings &amp; Notifications</text>
+
+  <!-- Arrow FE -> BE -->
+  <line x1="300" y1="300" x2="365" y2="300" stroke="#4f46e5" stroke-width="2" marker-end="url(#arrow)" />
+  <text x="307" y="288" class="arrow-label">HTTPS / JSON</text>
+  <text x="307" y="318" class="arrow-label">HttpOnly Cookie</text>
+
+  <!-- Backend -->
+  <rect x="370" y="100" width="360" height="420" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" />
+  <rect x="370" y="100" width="360" height="42" rx="12" fill="#eef2ff" />
+  <text x="390" y="126" class="box-title">Backend API (Express 5 Modular Monolith)</text>
+
+  <rect x="390" y="158" width="320" height="82" rx="8" fill="#fefce8" stroke="#fde047" />
+  <text x="404" y="180" class="box-title">Security &amp; Tenant Middleware Pipeline</text>
+  <text x="404" y="200" class="box-text">requestId → Helmet → CORS → RateLimit → Pino</text>
+  <text x="404" y="220" class="box-text">requireAuth → requireOrgMembership → requireOrgRole</text>
+
+  <rect x="390" y="256" width="320" height="176" rx="8" fill="#f8fafc" stroke="#e2e8f0" />
+  <text x="404" y="278" class="box-title">Domain Modules (Routes → Service → Repo)</text>
+  <text x="404" y="302" class="box-text">• auth (Argon2id + SHA-256 DB sessions)</text>
+  <text x="404" y="324" class="box-text">• organizations &amp; memberships (RBAC + invites)</text>
+  <text x="404" y="346" class="box-text">• workflows (stages + directed transitions)</text>
+  <text x="404" y="368" class="box-text">• instances (ACID $transaction state machine)</text>
+  <text x="404" y="390" class="box-text">• comments, activity, notifications</text>
+  <text x="404" y="412" class="box-text">• dashboard (live MySQL aggregates)</text>
+
+  <rect x="390" y="446" width="320" height="54" rx="8" fill="#ecfdf5" stroke="#6ee7b7" />
+  <text x="404" y="468" class="box-title">Observability &amp; Docs</text>
+  <text x="404" y="488" class="pill">/api/v1/health  |  /api/docs (OpenAPI 3.1)</text>
+
+  <!-- Arrow BE -> DB -->
+  <line x1="730" y1="300" x2="785" y2="300" stroke="#4f46e5" stroke-width="2" marker-end="url(#arrow)" />
+  <text x="735" y="288" class="arrow-label">Prisma 7</text>
+  <text x="735" y="318" class="arrow-label">MariaDB</text>
+
+  <!-- Database -->
+  <rect x="790" y="100" width="210" height="420" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" />
+  <rect x="790" y="100" width="210" height="42" rx="12" fill="#eef2ff" />
+  <text x="810" y="126" class="box-title">MySQL 8.4 (InnoDB)</text>
+  <text x="808" y="168" class="box-text">Tenant-Isolated Schema:</text>
+  <text x="808" y="194" class="pill">users / sessions</text>
+  <text x="808" y="218" class="pill">organizations</text>
+  <text x="808" y="242" class="pill">memberships</text>
+  <text x="808" y="266" class="pill">invitations</text>
+  <text x="808" y="290" class="pill">workflow_templates</text>
+  <text x="808" y="314" class="pill">workflow_stages</text>
+  <text x="808" y="338" class="pill">stage_transitions</text>
+  <text x="808" y="362" class="pill">workflow_instances</text>
+  <text x="808" y="386" class="pill">comments</text>
+  <text x="808" y="410" class="pill">activity_events</text>
+  <text x="808" y="434" class="pill">notifications</text>
+  <rect x="806" y="454" width="178" height="48" rx="8" fill="#fef2f2" stroke="#fca5a5" />
+  <text x="816" y="474" class="box-text">Compound keys:</text>
+  <text x="816" y="492" class="pill">(id, organization_id)</text>
+</svg>

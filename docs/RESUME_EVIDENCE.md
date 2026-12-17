@@ -1,26 +1,29 @@
 # Resume Evidence — FlowForge
 
-Strict honesty policy: Only move items to **Implemented**, **Tested**, or **Verified Measurable Results** after code exists and tests/commands have actually run.
+Strict honesty policy: Every item below reflects actual implemented code, executed tests, and live browser verification.
 
-## 1. Planned Features (Phase 4)
-- Live browser E2E inspection against running Express + MySQL, responsive & accessibility verification, and real UI screenshots
-- Architecture diagram SVG/visual and final portfolio README polish
+## 1. Planned / Deferred Enhancements (Outside MVP)
+- AWS cloud deployment (documented as reference architecture in `docs/DEPLOYMENT.md`; not provisioned)
+- External email delivery for invitations (invite tokens generated/hashed and shown in UI for local/API workflow)
 
-## 2. Implemented Features (Phases 1–3)
-- Modular-monolith Node.js + TypeScript + Express 5 REST API with Prisma 7 (`@prisma/adapter-mariadb`) and 12-table MySQL 8.4 InnoDB schema + SQL migrations + idempotent seed script
-- Cookie-based authentication (`HttpOnly`, `SameSite=Lax`, SHA-256 hashed DB sessions in MySQL, Argon2id password hashing, rate limiting on `/api/v1/auth/*`)
+## 2. Implemented Features (Verified)
+- Modular-monolith Node.js + TypeScript + Express 5 REST API (`auth`, `organizations`, `memberships`, `workflows`, `instances`, `comments`, `activity`, `notifications`, `dashboard`) with Prisma 7 (`@prisma/adapter-mariadb`) and 12-table MySQL 8.4 InnoDB schema, SQL migrations, and idempotent seed script
+- Cookie-based authentication (`HttpOnly`, `SameSite=Lax`, SHA-256 hashed DB sessions in MySQL, Argon2id password hashing, auth rate limiting)
 - Multi-tenant organization management, email invitations with hashed tokens, and `OWNER` / `ADMIN` / `MEMBER` RBAC with last-Owner protection
-- Configurable workflow templates (`WorkflowStage` + `StageTransition` directed graph) and transactional `WorkflowInstance` state transitions (`prisma.$transaction`) with role enforcement, comments, immutable `ActivityEvent` audit logs, in-app notifications, pagination/filtering, and live MySQL dashboard aggregates
-- OpenAPI 3.1 specification (`/api/docs.json`) and Swagger UI (`/api/docs`)
-- Complete React 19 + TypeScript + Vite + Tailwind CSS SaaS frontend (Login, Register, Workspaces, Operational Dashboard, Workflow Templates & Builder, Task Assignments, Instance Detail with stage transitions & comments, Activity History, Team Management, Settings/Notifications)
+- Configurable workflow templates (`WorkflowStage` + `StageTransition` directed graph) and atomic `prisma.$transaction` stage transitions enforcing permitted edges and actor roles
+- Collaboration & observability: comments, immutable `ActivityEvent` audit log, in-app notifications, pagination/filtering, real MySQL dashboard aggregates, Pino structured logging, OpenAPI 3.1 / Swagger UI (`/api/docs`)
+- React 19 + TypeScript + Vite + Tailwind CSS SaaS frontend (Login, Register, Workspaces, Operational Dashboard, Workflow Templates & Builder, Task Assignments, Instance Detail, Activity History, Team Management, Settings/Notifications)
 
-## 3. Tested Features (Phases 1–3)
-- Backend Vitest + Supertest suite against real Docker MySQL 8.4 (`5` files, `10/10` tests passed, including explicit cross-tenant 403/404 IDOR isolation and transactional state machine tests)
-- Frontend Vitest + React Testing Library suite (`1` file, `5/5` tests passed covering auth redirect/error handling, dashboard rendering, stage transitions, workflow editor, and workspace creation)
+## 3. Tested Features (Verified)
+- Backend Vitest + Supertest integration & unit tests against real Docker MySQL 8.4 (`5` files, `10/10` tests passed), including explicit cross-tenant `403`/`404` IDOR isolation checks, RBAC enforcement, and state-machine transition validation
+- Frontend Vitest + React Testing Library tests (`1` file, `5/5` tests passed)
+- Live browser E2E verification against Express + MySQL 8.4 across desktop (`1280x800`) and mobile (`390x844`) viewports with zero console/network errors and zero nested interactive elements
 
 ## 4. Verified Measurable Results
-- Backend: `5` test files / `10/10` tests passed in `3.05s`; `eslint`, `prettier`, `tsc`, and `build` passed.
-- Frontend: `1` test file / `5/5` tests passed in `1.19s`; `eslint`, `prettier`, `tsc`, and `vite build` (`253ms`) passed.
+- Backend: `5` test files / `10/10` tests passed in `3.29s` against real MySQL 8.4; `eslint`, `prettier`, `tsc`, and `build` passed.
+- Frontend: `1` test file / `5/5` tests passed in `1.17s`; `eslint`, `prettier`, `tsc`, and `vite build` (`218ms`) passed.
+- Cross-tenant test suite: verified `12` direct cross-org `403` blocks and `8` mixed-ID IDOR `404` blocks with zero data leakage.
 
-## 5. Safe Resume Claims Today
-- Final resume bullets will be verified in Phase 4 / Phase 10 after live browser verification and screenshot capture.
+## 5. Safe Resume Claims (FlowForge)
+- **Built FlowForge, a multi-tenant workflow management platform** using React, TypeScript, Tailwind CSS, Node.js, Express, Prisma ORM, and MySQL (InnoDB), supporting organization workspaces, RBAC (`Owner`/`Admin`/`Member`), configurable stage-transition templates, comments, audit logs, and live SQL-backed operational metrics.
+- **Enforced row-level tenant isolation and transactional state-machine integrity** via organization-scoped middleware, compound `(id, organization_id)` constraints, Argon2id `HttpOnly` cookie sessions, and `prisma.$transaction` stage transitions, verified with automated integration tests against MySQL 8.4 (`10/10` backend tests, `5/5` frontend tests, and live browser QA).

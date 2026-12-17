@@ -1,31 +1,31 @@
 # Build Status — FlowForge
 
 ## Current Phase
-- **Current Phase:** Phase 3 — FlowForge Frontend *(Complete)*
-- **Exact Next Task:** Begin **Phase 4 — FlowForge Final Validation** (full backend + frontend + cross-tenant checks, live browser inspection against running backend/MySQL, real UI screenshots, final README & architecture diagram, interview guide, and resume evidence).
+- **Current Phase:** Phase 4 — FlowForge Final Validation *(Complete — FlowForge MVP Acceptance Criteria Met)*
+- **Exact Next Task:** Proceed to **Phase 5 — Nexus Initialization** in `../nexus-resource-booking/` (note: install `go` via `brew install go` before Phase 5 starts).
 
 ## Git Status
 - **Current Branch:** `main` (tracking `origin/main` at `https://github.com/AmriteshRanjan05/flowforge_workflow_platform.git`)
-- **Last Successful Commit Before Phase 3 Commit:** `5d00467` (`feat: implement FlowForge multi-tenant backend, schema, auth, workflows, and integration tests`).
+- **Last Successful Commit Before Phase 4 Commit:** `e50d302` (`feat: implement FlowForge SaaS frontend screens and Vitest component tests`).
 
 ## Completed Tasks
 - [x] Phase 0: Environment audit, workspace docs, and 11 repository docs created.
 - [x] Phase 1: Initialized Git repo, Express 5 + Prisma 7 + MySQL 8.4 Docker Compose + React 19 + Vite 8 + Tailwind v4 + CI baseline.
 - [x] Phase 2: Complete multi-tenant backend (12-table Prisma schema, migration, seed, Argon2id cookie auth, `OWNER`/`ADMIN`/`MEMBER` RBAC, invitations, workflow templates/instances/transitions, comments, activity, notifications, real MySQL dashboard, OpenAPI/Swagger UI, `10/10` unit & MySQL integration tests).
-- [x] Phase 3: Typed frontend API client (`src/api/http.ts`, `src/api/endpoints.ts`), `AuthProvider` context with active workspace switcher, reusable UI components, responsive `AppShell`, and all 10 SaaS screens connected to `/api/v1` (`LoginPage`, `RegisterPage`, `WorkspacesPage`, `DashboardPage`, `WorkflowsPage`, `WorkflowEditorPage`, `TasksPage`, `InstanceDetailPage`, `ActivityPage`, `TeamPage`, `SettingsPage`).
-- [x] Phase 3: Verified frontend `eslint`, `prettier --check`, `tsc --noEmit`, `vite build`, and `vitest` (`5/5` tests passed).
+- [x] Phase 3: Complete React 19 SaaS frontend wired to `/api/v1` + `5/5` frontend tests.
+- [x] Phase 4: Re-verified full backend (`10/10`) and frontend (`5/5`) suites, fixed `<Link><Button>` nested interactive accessibility issue via `buttonClasses()`, verified live browser E2E flows across desktop (`1280x800`) and mobile (`390x844`) against Express + Docker MySQL 8.4 with zero console/network errors, captured real screenshots (`assets/dashboard.png`, `assets/instance-detail.png`), added `assets/architecture.svg`, and finalized README + resume evidence.
 
 ## Incomplete Tasks
-- [ ] Phase 4: End-to-end browser verification against live API/MySQL, accessibility/responsive checks, real application screenshots, architecture diagram, and final README/interview/resume review.
+- None for FlowForge MVP (Phases 1–4 complete; Phase 9 covers cross-project deployment & portfolio polish after Nexus).
 
 ## Known Bugs / Blockers
-- **Browser visual verification pending:** Automated frontend tests used mocked `fetch` responses; full live browser inspection against running Express + MySQL is scheduled for Phase 4.
-- **Dev-only audit note:** Backend `npm audit` still has the 3 dev-only `prisma` CLI `effect` advisories; frontend `npm audit` has `0 vulnerabilities`.
+- **Dev-only audit note:** `npm audit` in `backend/` reports 3 high advisories for `effect <=3.22.0` inside dev-only `prisma` CLI (`@prisma/config`), not in runtime dependencies.
+- **Engine warning:** `vitest@5.1.2` prints `EBADENGINE` warning on Node `v25.2.1` (tests execute cleanly).
 
 ## Tests Executed & Actual Results
-- Frontend `npm test`: `1` test file passed, `5/5` tests passed (`src/tests/App.test.tsx`).
-- Frontend `npm run lint`, `npm run format:check`, `npm run typecheck`, `npm run build`: all exited 0 (`vite build` succeeded in `253ms`).
-- Backend `npm test` (Phase 2): `5` test files passed, `10/10` tests passed against Docker `mysql:8.4`.
+- Backend `npm test` (real MySQL 8.4 `flowforge_test`): `5` files, `10/10` tests passed in `3.29s`; `lint`, `format:check`, `typecheck`, `build` passed.
+- Frontend `npm test` (after `buttonClasses` refactor): `1` file, `5/5` tests passed in `1.17s`; `lint`, `format:check`, `typecheck`, `build` (`218ms`) passed.
+- Live browser QA (`http://localhost:5173`): all routes verified (`0` console errors, `0` failed HTTP requests, `0` nested `a button` elements, `0` horizontal overflow on `390x844`).
 
 ## Latest Architecture Decisions
-- `AuthProvider` persists selected `orgId` in `sessionStorage` while authentication relies strictly on the `HttpOnly` `flowforge_session` cookie; all API logic lives in `src/api/` outside UI components.
+- Extracted `buttonClasses()` in `frontend/src/components/ui/Button.tsx` so navigation links styled as buttons render valid `<a>` elements without nested `<button>` tags.

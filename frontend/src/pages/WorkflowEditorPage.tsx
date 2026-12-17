@@ -4,7 +4,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { workflowsApi } from "../api/endpoints";
 import { ApiClientError } from "../api/http";
 import { Alert } from "../components/ui/Alert";
-import { Button } from "../components/ui/Button";
+import { Button, buttonClasses } from "../components/ui/Button";
 import { LoadingState } from "../components/ui/States";
 import { useAuth } from "../context/AuthContext";
 import type { OrgRole } from "../types/api";
@@ -186,10 +186,8 @@ export function WorkflowEditorPage() {
             Configure ordered stages and directed role-gated transitions.
           </p>
         </div>
-        <Link to="/workflows">
-          <Button variant="secondary" size="sm">
-            Back to Workflows
-          </Button>
+        <Link to="/workflows" className={buttonClasses("secondary", "sm")}>
+          Back to Workflows
         </Link>
       </div>
 
@@ -435,10 +433,8 @@ export function WorkflowEditorPage() {
           <Button type="submit" disabled={saving}>
             {saving ? "Saving..." : isEditing ? "Save Changes" : "Create Workflow Template"}
           </Button>
-          <Link to="/workflows">
-            <Button type="button" variant="secondary">
-              Cancel
-            </Button>
+          <Link to="/workflows" className={buttonClasses("secondary", "md")}>
+            Cancel
           </Link>
         </div>
       </form>

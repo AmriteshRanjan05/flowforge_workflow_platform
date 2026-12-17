@@ -5,7 +5,7 @@ import { dashboardApi } from "../api/endpoints";
 import { ApiClientError } from "../api/http";
 import { Alert } from "../components/ui/Alert";
 import { Badge } from "../components/ui/Badge";
-import { Button } from "../components/ui/Button";
+import { buttonClasses } from "../components/ui/Button";
 import { EmptyState, LoadingState } from "../components/ui/States";
 import { useAuth } from "../context/AuthContext";
 import type { DashboardSummary } from "../types/api";
@@ -48,8 +48,8 @@ export function DashboardPage() {
         title="No workspace selected"
         description="Create or join an organization workspace to view workflow operations."
         action={
-          <Link to="/workspaces">
-            <Button>Go to Workspaces</Button>
+          <Link to="/workspaces" className={buttonClasses("primary", "md")}>
+            Go to Workspaces
           </Link>
         }
       />
@@ -73,11 +73,9 @@ export function DashboardPage() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <Link to="/tasks">
-            <Button size="sm">
-              <Plus className="h-4 w-4" />
-              New Workflow Task
-            </Button>
+          <Link to="/tasks" className={buttonClasses("primary", "sm")}>
+            <Plus className="h-4 w-4" />
+            New Workflow Task
           </Link>
         </div>
       </div>

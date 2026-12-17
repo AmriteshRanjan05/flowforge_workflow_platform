@@ -5,7 +5,7 @@ import { activityApi, commentsApi, instancesApi, membersApi } from "../api/endpo
 import { ApiClientError } from "../api/http";
 import { Alert } from "../components/ui/Alert";
 import { Badge } from "../components/ui/Badge";
-import { Button } from "../components/ui/Button";
+import { Button, buttonClasses } from "../components/ui/Button";
 import { LoadingState } from "../components/ui/States";
 import { useAuth } from "../context/AuthContext";
 import type {
@@ -132,10 +132,8 @@ export function InstanceDetailPage() {
     return (
       <div className="space-y-4">
         {error && <Alert variant="error" message={error} />}
-        <Link to="/tasks">
-          <Button variant="secondary" size="sm">
-            Back to Tasks
-          </Button>
+        <Link to="/tasks" className={buttonClasses("secondary", "sm")}>
+          Back to Tasks
         </Link>
       </div>
     );
@@ -153,10 +151,8 @@ export function InstanceDetailPage() {
             <p className="text-sm text-slate-600 mt-1">{instance.description}</p>
           )}
         </div>
-        <Link to="/tasks">
-          <Button variant="secondary" size="sm">
-            Back to Tasks
-          </Button>
+        <Link to="/tasks" className={buttonClasses("secondary", "sm")}>
+          Back to Tasks
         </Link>
       </div>
 

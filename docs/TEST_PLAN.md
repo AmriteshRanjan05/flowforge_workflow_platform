@@ -38,3 +38,11 @@
 - **Phase 3 (2026-12-17):**
   - Frontend (`vitest run` with jsdom + React Testing Library, `src/tests/App.test.tsx`): `1` test file, `5/5` tests passed (unauthenticated redirect + login error alert, dashboard KPIs & status/stage/activity render, instance detail stage transition flow, workflow template editor submission, workspace creation).
   - Frontend static checks & build: `eslint` (0 errors, React 19 `set-state-in-effect` clean), `prettier --check`, `tsc --noEmit`, and `vite build` (`253ms`) all passed.
+- **Phase 4 (2026-12-17):**
+  - Backend full suite (`npm test` against live Docker `mysql:8.4` `flowforge_test`): `5` files, `10/10` tests passed in `3.29s`; `eslint`, `prettier --check`, `tsc --noEmit`, `build` passed.
+  - Frontend full suite (`npm test` after accessibility `buttonClasses` refactor): `1` file, `5/5` tests passed in `1.17s`; `eslint`, `prettier --check`, `tsc --noEmit`, `vite build` (`218ms`) passed.
+  - Live browser E2E verification (`http://localhost:5173` against Express `localhost:4000` + seeded MySQL `flowforge`):
+    - Verified unauthenticated redirect to `/login`, wrong-password `role="alert"` error banner (`"Invalid email or password"`), demo owner login (`owner@acme.dev`), live MySQL dashboard KPIs (`2` total, `1` pending, `1` completed, `1` overdue), `/workflows`, `/tasks`, `/instances/:id`, `/activity`, `/team`, and `/settings`.
+    - Verified responsive mobile (`390x844`) zero horizontal overflow and mobile nav toggle, plus desktop (`1280x800`) layout.
+    - Verified `0` console errors, `0` failed network requests, and `0` nested `a button` elements after replacing `<Link><Button>` with `buttonClasses()`.
+    - Captured real screenshots (`assets/dashboard.png`, `assets/instance-detail.png`).

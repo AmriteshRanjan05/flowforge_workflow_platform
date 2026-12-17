@@ -9,8 +9,10 @@ Base URL: `/api/v1` (OpenAPI 3.1 served at `/api/docs` once implemented in Phase
 
 ## Endpoints
 
-### Health
-- `GET /health` — Verifies API uptime and MySQL connectivity.
+### Health & OpenAPI
+- `GET /api/v1/health` — Verifies API uptime and MySQL connectivity.
+- `GET /api/docs` — Interactive Swagger UI.
+- `GET /api/docs.json` — OpenAPI 3.1 JSON specification.
 
 ### Authentication & Current User
 - `POST /auth/register` — Register user (Argon2 hash, sets session cookie).
@@ -24,7 +26,9 @@ Base URL: `/api/v1` (OpenAPI 3.1 served at `/api/docs` once implemented in Phase
 - `GET /orgs/:orgId` — Get organization details (`Member+`).
 - `PATCH /orgs/:orgId` — Update organization name/settings (`Owner` / `Admin`).
 - `GET /orgs/:orgId/members` — List members with pagination (`Member+`).
+- `GET /orgs/:orgId/invitations` — List invitations (`Owner` / `Admin`).
 - `POST /orgs/:orgId/invitations` — Create invitation (`Owner` / `Admin`).
+- `DELETE /orgs/:orgId/invitations/:invitationId` — Revoke invitation (`Owner` / `Admin`).
 - `POST /invitations/:token/accept` — Accept invitation for authenticated user.
 - `PATCH /orgs/:orgId/members/:membershipId` — Update member role (`Owner`).
 - `DELETE /orgs/:orgId/members/:membershipId` — Remove member (`Owner` / `Admin`).
@@ -48,5 +52,6 @@ Base URL: `/api/v1` (OpenAPI 3.1 served at `/api/docs` once implemented in Phase
 - `POST /orgs/:orgId/instances/:instanceId/comments` — Add comment + audit event (`Member+`).
 - `GET /orgs/:orgId/activity` — Paginated organization audit log (`Member+`).
 - `GET /orgs/:orgId/notifications` — Current user's notifications in org (`Member+`).
+- `POST /orgs/:orgId/notifications/read-all` — Mark all notifications read (`Member+`).
 - `PATCH /orgs/:orgId/notifications/:notificationId/read` — Mark notification read (`Member+`).
 - `GET /orgs/:orgId/dashboard` — Real MySQL aggregates: `totalInstances`, `pendingCount`, `completedCount`, `overdueCount`, `byStage`/`byStatus`, `recentActivity`.

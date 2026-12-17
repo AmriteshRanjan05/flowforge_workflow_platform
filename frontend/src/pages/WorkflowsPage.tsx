@@ -5,7 +5,7 @@ import { workflowsApi } from "../api/endpoints";
 import { ApiClientError } from "../api/http";
 import { Alert } from "../components/ui/Alert";
 import { Badge } from "../components/ui/Badge";
-import { Button } from "../components/ui/Button";
+import { Button, buttonClasses } from "../components/ui/Button";
 import { Pagination } from "../components/ui/Pagination";
 import { EmptyState, LoadingState } from "../components/ui/States";
 import { useAuth } from "../context/AuthContext";
@@ -89,11 +89,9 @@ export function WorkflowsPage() {
           </p>
         </div>
         {canManage && (
-          <Link to="/workflows/new">
-            <Button size="sm">
-              <Plus className="h-4 w-4" />
-              Create Workflow
-            </Button>
+          <Link to="/workflows/new" className={buttonClasses("primary", "sm")}>
+            <Plus className="h-4 w-4" />
+            Create Workflow
           </Link>
         )}
       </div>
@@ -140,8 +138,8 @@ export function WorkflowsPage() {
           description="Create an active workflow template so team members can launch workflow instances."
           action={
             canManage ? (
-              <Link to="/workflows/new">
-                <Button size="sm">Create Workflow</Button>
+              <Link to="/workflows/new" className={buttonClasses("primary", "sm")}>
+                Create Workflow
               </Link>
             ) : undefined
           }
@@ -177,11 +175,12 @@ export function WorkflowsPage() {
 
                 {canManage && (
                   <div className="flex flex-wrap items-center gap-2">
-                    <Link to={`/workflows/${wf.id}/edit`}>
-                      <Button variant="secondary" size="sm">
-                        <Edit3 className="h-3.5 w-3.5" />
-                        Edit
-                      </Button>
+                    <Link
+                      to={`/workflows/${wf.id}/edit`}
+                      className={buttonClasses("secondary", "sm")}
+                    >
+                      <Edit3 className="h-3.5 w-3.5" />
+                      Edit
                     </Link>
                     {wf.status !== "ACTIVE" && (
                       <Button
