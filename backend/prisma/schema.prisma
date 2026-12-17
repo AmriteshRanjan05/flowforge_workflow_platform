@@ -6,3 +6,271 @@ generator client {
 datasource db {
   provider = "mysql"
 }
+
+enum OrgRole {
+  OWNER
+  ADMIN
+  MEMBER
+}
+
+enum InvitationStatus {
+  PENDING
+  ACCEPTED
+  REVOKED
+  EXPIRED
+}
+
+enum TemplateStatus {
+  DRAFT
+  ACTIVE
+  ARCHIVED
+}
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+model User {
+  id           String   @id @default(uuid()) @db.Char(36)
+  email        String   @unique @db.VarChar(255)
+  name         String   @db.VarChar(120)
+  passwordHash String   @map("password_hash") @db.VarChar(255)
+  createdAt    DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+
+  sessions          Session[]
+  createdOrgs       Organization[]     @relation("OrgCreatedBy")
+  memberships       Membership[]
+  sentInvitations   Invitation[]       @relation("InvitedBy")
+  createdTemplates  WorkflowTemplate[] @relation("TemplateCreatedBy")
+  assignedInstances WorkflowInstance[] @relation("InstanceAssignee")
+  createdInstances  WorkflowInstance[] @relation("InstanceCreatedBy")
+  comments          Comment[]
+  activityEvents    ActivityEvent[]
+  notifications     Notification[]
+
+  @@map("users")
+}
+
+model Session {
+  id        String   @id @default(uuid()) @db.Char(36)
+  userId    String   @map("user_id") @db.Char(36)
+  tokenHash String   @unique @map("token_hash") @db.Char(64)
+  expiresAt DateTime @map("expires_at") @db.DateTime(3)
+  createdAt DateTime @default(now()) @map("created_at") @db.DateTime(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+model Organization {
+  id          String   @id @default(uuid()) @db.Char(36)
+  name        String   @db.VarChar(120)
+  slug        String   @unique @db.VarChar(120)
+  createdById String   @map("created_by_id") @db.Char(36)
+  createdAt   DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+
+  createdBy         User               @relation("OrgCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  memberships       Membership[]
+  invitations       Invitation[]
+  workflowTemplates WorkflowTemplate[]
+  workflowStages    WorkflowStage[]
+  stageTransitions  StageTransition[]
+  workflowInstances WorkflowInstance[]
+  comments          Comment[]
+  activityEvents    ActivityEvent[]
+  notifications     Notification[]
+
+  @@map("organizations")
+}
+
+model Membership {
+  id             String   @id @default(uuid()) @db.Char(36)
+  organizationId String   @map("organization_id") @db.Char(36)
+  userId         String   @map("user_id") @db.Char(36)
+  role           OrgRole  @default(MEMBER)
+  createdAt      DateTime @default(now()) @map("created_at") @db.DateTime(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, userId])
+  @@unique([id, organizationId])
+  @@index([userId])
+  @@map("memberships")
+}
+
+model Invitation {
+  id             String           @id @default(uuid()) @db.Char(36)
+  organizationId String           @map("organization_id") @db.Char(36)
+  email          String           @db.VarChar(255)
+  role           OrgRole          @default(MEMBER)
+  tokenHash      String           @unique @map("token_hash") @db.Char(64)
+  invitedById    String           @map("invited_by_id") @db.Char(36)
+  status         InvitationStatus @default(PENDING)
+  expiresAt      DateTime         @map("expires_at") @db.DateTime(3)
+  createdAt      DateTime         @default(now()) @map("created_at") @db.DateTime(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  invitedBy    User         @relation("InvitedBy", fields: [invitedById], references: [id], onDelete: Restrict)
+
+  @@unique([id, organizationId])
+  @@index([organizationId, email, status])
+  @@map("invitations")
+}
+
+model WorkflowTemplate {
+  id             String         @id @default(uuid()) @db.Char(36)
+  organizationId String         @map("organization_id") @db.Char(36)
+  name           String         @db.VarChar(140)
+  description    String?        @db.Text
+  status         TemplateStatus @default(DRAFT)
+  createdById    String         @map("created_by_id") @db.Char(36)
+  createdAt      DateTime       @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt      DateTime       @updatedAt @map("updated_at") @db.DateTime(3)
+
+  organization Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdBy    User               @relation("TemplateCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  stages       WorkflowStage[]
+  transitions  StageTransition[]
+  instances    WorkflowInstance[]
+
+  @@unique([organizationId, name])
+  @@unique([id, organizationId])
+  @@index([organizationId, status])
+  @@map("workflow_templates")
+}
+
+model WorkflowStage {
+  id             String  @id @default(uuid()) @db.Char(36)
+  organizationId String  @map("organization_id") @db.Char(36)
+  templateId     String  @map("template_id") @db.Char(36)
+  name           String  @db.VarChar(100)
+  position       Int
+  isInitial      Boolean @default(false) @map("is_initial")
+  isTerminal     Boolean @default(false) @map("is_terminal")
+
+  organization     Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  template         WorkflowTemplate   @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  fromTransitions  StageTransition[]  @relation("FromStage")
+  toTransitions    StageTransition[]  @relation("ToStage")
+  currentInstances WorkflowInstance[]
+
+  @@unique([templateId, name])
+  @@unique([templateId, position])
+  @@unique([id, organizationId])
+  @@index([organizationId, templateId])
+  @@map("workflow_stages")
+}
+
+model StageTransition {
+  id             String @id @default(uuid()) @db.Char(36)
+  organizationId String @map("organization_id") @db.Char(36)
+  templateId     String @map("template_id") @db.Char(36)
+  fromStageId    String @map("from_stage_id") @db.Char(36)
+  toStageId      String @map("to_stage_id") @db.Char(36)
+  allowedRoles   Json   @map("allowed_roles")
+
+  organization Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  template     WorkflowTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  fromStage    WorkflowStage    @relation("FromStage", fields: [fromStageId], references: [id], onDelete: Cascade)
+  toStage      WorkflowStage    @relation("ToStage", fields: [toStageId], references: [id], onDelete: Cascade)
+
+  @@unique([templateId, fromStageId, toStageId])
+  @@index([organizationId, templateId])
+  @@map("stage_transitions")
+}
+
+model WorkflowInstance {
+  id             String    @id @default(uuid()) @db.Char(36)
+  organizationId String    @map("organization_id") @db.Char(36)
+  templateId     String    @map("template_id") @db.Char(36)
+  currentStageId String    @map("current_stage_id") @db.Char(36)
+  title          String    @db.VarChar(200)
+  description    String?   @db.Text
+  priority       Priority  @default(MEDIUM)
+  dueAt          DateTime? @map("due_at") @db.DateTime(3)
+  assigneeId     String?   @map("assignee_id") @db.Char(36)
+  createdById    String    @map("created_by_id") @db.Char(36)
+  completedAt    DateTime? @map("completed_at") @db.DateTime(3)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.DateTime(3)
+
+  organization   Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  template       WorkflowTemplate @relation(fields: [templateId], references: [id], onDelete: Restrict)
+  currentStage   WorkflowStage   @relation(fields: [currentStageId], references: [id], onDelete: Restrict)
+  assignee       User?           @relation("InstanceAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  createdBy      User            @relation("InstanceCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  comments       Comment[]
+  activityEvents ActivityEvent[]
+  notifications  Notification[]
+
+  @@unique([id, organizationId])
+  @@index([organizationId, currentStageId])
+  @@index([organizationId, assigneeId])
+  @@index([organizationId, dueAt])
+  @@index([organizationId, createdAt])
+  @@map("workflow_instances")
+}
+
+model Comment {
+  id             String   @id @default(uuid()) @db.Char(36)
+  organizationId String   @map("organization_id") @db.Char(36)
+  instanceId     String   @map("instance_id") @db.Char(36)
+  authorId       String   @map("author_id") @db.Char(36)
+  body           String   @db.Text
+  createdAt      DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+
+  organization Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  instance     WorkflowInstance @relation(fields: [instanceId], references: [id], onDelete: Cascade)
+  author       User             @relation(fields: [authorId], references: [id], onDelete: Restrict)
+
+  @@unique([id, organizationId])
+  @@index([organizationId, instanceId, createdAt])
+  @@map("comments")
+}
+
+model ActivityEvent {
+  id             String   @id @default(uuid()) @db.Char(36)
+  organizationId String   @map("organization_id") @db.Char(36)
+  instanceId     String?  @map("instance_id") @db.Char(36)
+  actorId        String   @map("actor_id") @db.Char(36)
+  eventType      String   @map("event_type") @db.VarChar(80)
+  metadata       Json
+  createdAt      DateTime @default(now()) @map("created_at") @db.DateTime(3)
+
+  organization Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  instance     WorkflowInstance? @relation(fields: [instanceId], references: [id], onDelete: SetNull)
+  actor        User              @relation(fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, createdAt])
+  @@index([organizationId, instanceId, createdAt])
+  @@map("activity_events")
+}
+
+model Notification {
+  id             String   @id @default(uuid()) @db.Char(36)
+  organizationId String   @map("organization_id") @db.Char(36)
+  userId         String   @map("user_id") @db.Char(36)
+  instanceId     String?  @map("instance_id") @db.Char(36)
+  title          String   @db.VarChar(180)
+  message        String   @db.VarChar(500)
+  isRead         Boolean  @default(false) @map("is_read")
+  createdAt      DateTime @default(now()) @map("created_at") @db.DateTime(3)
+
+  organization Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  instance     WorkflowInstance? @relation(fields: [instanceId], references: [id], onDelete: SetNull)
+
+  @@unique([id, organizationId])
+  @@index([organizationId, userId, isRead, createdAt])
+  @@map("notifications")
+}

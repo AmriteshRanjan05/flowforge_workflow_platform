@@ -2,7 +2,7 @@
 
 FlowForge is a configurable, multi-tenant SaaS workflow management platform built with React, TypeScript, Vite, Tailwind CSS, Node.js, Express, Prisma ORM, and MySQL 8.
 
-> **Current Build Status:** Phase 1 (Initialization & Verified Local Foundation). See [docs/BUILD_STATUS.md](docs/BUILD_STATUS.md) and [docs/PROJECT_BRIEF.md](docs/PROJECT_BRIEF.md) for current scope and upcoming phases.
+> **Current Build Status:** Phase 2 Complete (Full Multi-Tenant Backend, MySQL Migrations, Seed Data, OpenAPI Docs, and Integration Tests). Frontend SaaS screens are scheduled for Phase 3. See [docs/BUILD_STATUS.md](docs/BUILD_STATUS.md) and [docs/PROJECT_BRIEF.md](docs/PROJECT_BRIEF.md).
 
 ## Architecture Overview
 
@@ -35,10 +35,21 @@ cd backend
 cp .env.example .env
 npm install
 npx prisma generate
+npx prisma migrate dev
+npm run prisma:seed
 npm run dev
 ```
 
-The backend API listens on `http://localhost:4000` (health check: `GET http://localhost:4000/api/v1/health`).
+The backend API listens on `http://localhost:4000`:
+- Health check: `GET http://localhost:4000/api/v1/health`
+- Swagger UI: `http://localhost:4000/api/docs`
+- OpenAPI JSON: `http://localhost:4000/api/docs.json`
+
+Demo accounts created by `npm run prisma:seed` (local development only, password `ChangeMe-123!`):
+- `owner@acme.dev` (`OWNER` of Acme Operations)
+- `admin@acme.dev` (`ADMIN` of Acme Operations)
+- `member@acme.dev` (`MEMBER` of Acme Operations)
+- `dean@northstar.edu` (`OWNER` of Northstar University — isolated second tenant)
 
 ### 3. Configure and Run the Frontend
 

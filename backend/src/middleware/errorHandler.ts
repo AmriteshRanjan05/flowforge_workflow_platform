@@ -1,4 +1,5 @@
 import type { NextFunction, Request, Response } from "express";
+import { Prisma } from "../generated/prisma/client.js";
 import { ZodError } from "zod";
 import { logger } from "../config/logger.js";
 import { AppError } from "../utils/appError.js";
@@ -32,6 +33,30 @@ export function errorHandler(err: unknown, req: Request, res: Response, _next: N
       },
     });
     return;
+  }
+
+  if (err instanceof Prisma.PrismaClientKnownRequestError) {
+    if (err.code === "P2002") {
+      res.status(409).json({
+        error: {
+          code: "UNIQUE_CONSTRAINT_VIOLATION",
+          message: "A record with that unique value already exists",
+          requestId,
+        },
+      });
+      return;
+    }
+
+    if (err.code === "P2003" || err.code === "P2025") {
+      res.status(400).json({
+        error: {
+          code: "CONSTRAINT_ERROR",
+          message: "Referenced record does not exist or violates a data constraint",
+          requestId,
+        },
+      });
+      return;
+    }
   }
 
   logger.error({ err, requestId, path: req.originalUrl, method: req.method }, "Unhandled error");

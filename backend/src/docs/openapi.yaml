@@ -1,0 +1,450 @@
+openapi: 3.1.0
+info:
+  title: FlowForge Multi-Tenant Workflow API
+  version: 0.2.0
+  description: REST API for FlowForge multi-tenant workflow management, RBAC, state-machine execution, collaboration, and operational metrics.
+servers:
+  - url: /api/v1
+tags:
+  - name: Health
+  - name: Auth
+  - name: Organizations
+  - name: Memberships
+  - name: Workflows
+  - name: Instances
+  - name: Collaboration
+  - name: Dashboard
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: flowforge_session
+  schemas:
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message, requestId]
+          properties:
+            code: { type: string }
+            message: { type: string }
+            details: {}
+            requestId: { type: string }
+    PaginationMeta:
+      type: object
+      required: [page, limit, total, totalPages]
+      properties:
+        page: { type: integer }
+        limit: { type: integer }
+        total: { type: integer }
+        totalPages: { type: integer }
+paths:
+  /health:
+    get:
+      tags: [Health]
+      summary: Check API and MySQL health
+      responses:
+        "200":
+          description: Service and database healthy
+        "503":
+          description: Database unavailable
+  /auth/register:
+    post:
+      tags: [Auth]
+      summary: Register a new user account
+      responses:
+        "201": { description: Registered and session cookie issued }
+        "409": { description: Email already in use }
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Authenticate user and issue HttpOnly session cookie
+      responses:
+        "200": { description: Logged in }
+        "401": { description: Invalid credentials }
+  /auth/logout:
+    post:
+      tags: [Auth]
+      security: [{ cookieAuth: [] }]
+      summary: Revoke current session and clear cookie
+      responses:
+        "200": { description: Logged out }
+  /auth/me:
+    get:
+      tags: [Auth]
+      security: [{ cookieAuth: [] }]
+      summary: Get current user and organization memberships
+      responses:
+        "200": { description: Current user profile }
+        "401": { description: Unauthorized }
+  /orgs:
+    post:
+      tags: [Organizations]
+      security: [{ cookieAuth: [] }]
+      summary: Create organization (creator becomes OWNER)
+      responses:
+        "201": { description: Organization created }
+    get:
+      tags: [Organizations]
+      security: [{ cookieAuth: [] }]
+      summary: List organizations the current user belongs to
+      responses:
+        "200": { description: Organization list }
+  /orgs/{orgId}:
+    get:
+      tags: [Organizations]
+      security: [{ cookieAuth: [] }]
+      summary: Get organization details
+      parameters:
+        - in: path
+          name: orgId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Organization details }
+        "403": { description: Forbidden }
+    patch:
+      tags: [Organizations]
+      security: [{ cookieAuth: [] }]
+      summary: Update organization name (OWNER or ADMIN)
+      parameters:
+        - in: path
+          name: orgId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Organization updated }
+  /orgs/{orgId}/members:
+    get:
+      tags: [Memberships]
+      security: [{ cookieAuth: [] }]
+      summary: List organization members with pagination and filtering
+      parameters:
+        - in: path
+          name: orgId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Member list }
+  /orgs/{orgId}/members/{membershipId}:
+    patch:
+      tags: [Memberships]
+      security: [{ cookieAuth: [] }]
+      summary: Update member role (OWNER only)
+      parameters:
+        - in: path
+          name: orgId
+          required: true
+          schema: { type: string, format: uuid }
+        - in: path
+          name: membershipId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Role updated }
+    delete:
+      tags: [Memberships]
+      security: [{ cookieAuth: [] }]
+      summary: Remove member from organization (OWNER or ADMIN)
+      parameters:
+        - in: path
+          name: orgId
+          required: true
+          schema: { type: string, format: uuid }
+        - in: path
+          name: membershipId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Member removed }
+  /orgs/{orgId}/invitations:
+    get:
+      tags: [Memberships]
+      security: [{ cookieAuth: [] }]
+      summary: List organization invitations (OWNER or ADMIN)
+      parameters:
+        - in: path
+          name: orgId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Invitations list }
+    post:
+      tags: [Memberships]
+      security: [{ cookieAuth: [] }]
+      summary: Invite a user by email (OWNER or ADMIN)
+      parameters:
+        - in: path
+          name: orgId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "201": { description: Invitation created }
+  /orgs/{orgId}/invitations/{invitationId}:
+    delete:
+      tags: [Memberships]
+      security: [{ cookieAuth: [] }]
+      summary: Revoke invitation (OWNER or ADMIN)
+      parameters:
+        - in: path
+          name: orgId
+          required: true
+          schema: { type: string, format: uuid }
+        - in: path
+          name: invitationId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Invitation revoked }
+  /invitations/{token}/accept:
+    post:
+      tags: [Memberships]
+      security: [{ cookieAuth: [] }]
+      summary: Accept an organization invitation
+      parameters:
+        - in: path
+          name: token
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Membership granted }
+  /orgs/{orgId}/workflows:
+    get:
+      tags: [Workflows]
+      security: [{ cookieAuth: [] }]
+      summary: List organization workflow templates
+      parameters:
+        - in: path
+          name: orgId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Workflow template list }
+    post:
+      tags: [Workflows]
+      security: [{ cookieAuth: [] }]
+      summary: Create workflow template with stages and transitions (OWNER or ADMIN)
+      parameters:
+        - in: path
+          name: orgId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "201": { description: Workflow template created }
+  /orgs/{orgId}/workflows/{workflowId}:
+    get:
+      tags: [Workflows]
+      security: [{ cookieAuth: [] }]
+      summary: Get workflow template details
+      parameters:
+        - in: path
+          name: orgId
+          required: true
+          schema: { type: string, format: uuid }
+        - in: path
+          name: workflowId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Workflow template details }
+    patch:
+      tags: [Workflows]
+      security: [{ cookieAuth: [] }]
+      summary: Update workflow template (OWNER or ADMIN)
+      parameters:
+        - in: path
+          name: orgId
+          required: true
+          schema: { type: string, format: uuid }
+        - in: path
+          name: workflowId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Workflow template updated }
+  /orgs/{orgId}/workflows/{workflowId}/status:
+    patch:
+      tags: [Workflows]
+      security: [{ cookieAuth: [] }]
+      summary: Activate, draft, or archive workflow template (OWNER or ADMIN)
+      parameters:
+        - in: path
+          name: orgId
+          required: true
+          schema: { type: string, format: uuid }
+        - in: path
+          name: workflowId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Status updated }
+  /orgs/{orgId}/instances:
+    get:
+      tags: [Instances]
+      security: [{ cookieAuth: [] }]
+      summary: List workflow instances with pagination and filters
+      parameters:
+        - in: path
+          name: orgId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Workflow instance list }
+    post:
+      tags: [Instances]
+      security: [{ cookieAuth: [] }]
+      summary: Create workflow instance from an ACTIVE template
+      parameters:
+        - in: path
+          name: orgId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "201": { description: Workflow instance created }
+  /orgs/{orgId}/instances/{instanceId}:
+    get:
+      tags: [Instances]
+      security: [{ cookieAuth: [] }]
+      summary: Get workflow instance details and allowed transitions
+      parameters:
+        - in: path
+          name: orgId
+          required: true
+          schema: { type: string, format: uuid }
+        - in: path
+          name: instanceId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Workflow instance details }
+    patch:
+      tags: [Instances]
+      security: [{ cookieAuth: [] }]
+      summary: Update workflow instance metadata or assignee
+      parameters:
+        - in: path
+          name: orgId
+          required: true
+          schema: { type: string, format: uuid }
+        - in: path
+          name: instanceId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Workflow instance updated }
+  /orgs/{orgId}/instances/{instanceId}/transition:
+    post:
+      tags: [Instances]
+      security: [{ cookieAuth: [] }]
+      summary: Atomically transition workflow instance to an allowed stage
+      parameters:
+        - in: path
+          name: orgId
+          required: true
+          schema: { type: string, format: uuid }
+        - in: path
+          name: instanceId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Stage transitioned }
+        "403": { description: Role not permitted for transition }
+        "409": { description: Invalid transition }
+  /orgs/{orgId}/instances/{instanceId}/comments:
+    get:
+      tags: [Collaboration]
+      security: [{ cookieAuth: [] }]
+      summary: List comments on a workflow instance
+      parameters:
+        - in: path
+          name: orgId
+          required: true
+          schema: { type: string, format: uuid }
+        - in: path
+          name: instanceId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Comments list }
+    post:
+      tags: [Collaboration]
+      security: [{ cookieAuth: [] }]
+      summary: Add comment on a workflow instance
+      parameters:
+        - in: path
+          name: orgId
+          required: true
+          schema: { type: string, format: uuid }
+        - in: path
+          name: instanceId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "201": { description: Comment created }
+  /orgs/{orgId}/activity:
+    get:
+      tags: [Collaboration]
+      security: [{ cookieAuth: [] }]
+      summary: List organization activity & audit events
+      parameters:
+        - in: path
+          name: orgId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Activity list }
+  /orgs/{orgId}/notifications:
+    get:
+      tags: [Collaboration]
+      security: [{ cookieAuth: [] }]
+      summary: List current user notifications in organization
+      parameters:
+        - in: path
+          name: orgId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Notifications list }
+  /orgs/{orgId}/notifications/read-all:
+    post:
+      tags: [Collaboration]
+      security: [{ cookieAuth: [] }]
+      summary: Mark all notifications read for current user
+      parameters:
+        - in: path
+          name: orgId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Marked all read }
+  /orgs/{orgId}/notifications/{notificationId}/read:
+    patch:
+      tags: [Collaboration]
+      security: [{ cookieAuth: [] }]
+      summary: Mark single notification read
+      parameters:
+        - in: path
+          name: orgId
+          required: true
+          schema: { type: string, format: uuid }
+        - in: path
+          name: notificationId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Marked read }
+  /orgs/{orgId}/dashboard:
+    get:
+      tags: [Dashboard]
+      security: [{ cookieAuth: [] }]
+      summary: Get live organization dashboard counts, distributions, and recent activity
+      parameters:
+        - in: path
+          name: orgId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Dashboard summary }

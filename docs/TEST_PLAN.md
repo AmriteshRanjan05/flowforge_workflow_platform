@@ -26,8 +26,12 @@
 
 ## 3. Execution Log
 - **Phase 1 (2026-12-17):**
-  - Backend (`vitest run` against Docker `mysql:8.4`): `1` test file (`tests/health.test.ts`), `2/2` tests passed (`GET /api/v1/health` 200 with `database: "up"`, structured `404` JSON).
-  - Backend static checks: `eslint`, `prettier --check`, `tsc --noEmit`, `tsc -p tsconfig.build.json` passed; `npm audit` reported 0 runtime vulnerabilities (`effect <=3.22.0` high advisory in dev-only `prisma` CLI transitive dependency).
-  - Frontend (`vitest run` with jsdom + Testing Library): `1` test file (`src/tests/App.test.tsx`), `2/2` tests passed (healthy status render + error alert render).
-  - Frontend static checks & audit: `eslint`, `prettier --check`, `tsc --noEmit`, `vite build` passed; `npm audit` reported `0 vulnerabilities`.
-  - Live startup verification: `node dist/server.js` returned `200` on `GET /api/v1/health`; `vite preview` returned `HTTP/1.1 200 OK`.
+  - Backend baseline (`tests/health.test.ts`): `2/2` passed; frontend baseline (`src/tests/App.test.tsx`): `2/2` passed.
+- **Phase 2 (2026-12-17):**
+  - Backend (`vitest run` against real Docker `mysql:8.4` `flowforge_test`): `5` test files (`tests/unit/utils.test.ts`, `tests/integration/health.test.ts`, `tests/integration/authAndRbac.test.ts`, `tests/integration/tenantIsolation.test.ts`, `tests/integration/workflowsAndInstances.test.ts`), `10/10` tests passed:
+    - Unit utilities (pagination metadata, org slugify, Argon2id hash/verify, SHA-256 token hash): `3/3` passed.
+    - Baseline health & OpenAPI (`/api/v1/health`, `/api/docs.json`, `/api/docs/`, structured 404): `3/3` passed.
+    - Auth, org creation, invitations, last-Owner protection, and RBAC (`Owner`/`Admin`/`Member`): `2/2` passed.
+    - Cross-tenant isolation (12 direct cross-org 403 checks + 8 mixed-ID IDOR 404 checks with zero data leakage): `1/1` passed.
+    - Workflow graph validation, DRAFT instance rejection, stage transition state machine & role gates, terminal `completedAt`, comments, pagination/filtering (`overdue`, `search`), notifications, activity log, and real MySQL dashboard aggregates: `1/1` passed.
+  - Seed & migration verification: `prisma migrate dev --name init` (`flowforge`), `prisma migrate deploy` (`flowforge_test`), and idempotent `npm run prisma:seed` (run twice consecutively) all passed.
