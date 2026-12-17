@@ -1,0 +1,30 @@
+# Architectural Decisions — FlowForge
+
+## ADR-001: Modular Monolith with Layered Modules
+- **Context:** Need clean domain boundaries without distributed microservice overhead for a single-deployable SaaS backend.
+- **Decision:** Structure Express backend as a modular monolith (`auth`, `organizations`, `memberships`, `workflows`, `instances`, `comments`, `activity`, `notifications`, `dashboard`), separating routes, schemas, controllers, services, and repositories.
+- **Trade-offs:** Easier refactoring, ACID transactions across domains (e.g., updating instance + writing audit event), and simpler local/CI setup; scaling individual modules independently later would require extracting interfaces.
+
+## ADR-002: Shared-Database Row-Level Multi-Tenancy (`organization_id`)
+- **Context:** Multiple organizations share one platform. Alternatives are database-per-tenant, schema-per-tenant, or shared schema with `organization_id`.
+- **Decision:** Shared MySQL schema with mandatory `organization_id` foreign key on every tenant-owned table, enforced by `requireOrgMembership` middleware and compound `{ id, organizationId }` repository queries.
+- **Trade-offs:** Simple migrations, low operational cost, and straightforward connection pooling; requires strict code discipline and automated cross-tenant isolation tests to prevent IDOR bugs.
+
+## ADR-003: Opaque Database-Backed Sessions in `HttpOnly` Cookies
+- **Context:** Token-in-`localStorage` is vulnerable to XSS; stateless JWTs cannot be revoked immediately when a user logs out or loses org membership.
+- **Decision:** Issue cryptographically random session tokens stored as SHA-256 hashes in MySQL `sessions`, sent in `HttpOnly`, `SameSite=Lax`, `Secure` (in production) cookies, paired with Origin/custom-header checks for CSRF defense.
+- **Trade-offs:** One indexed DB lookup per authenticated request (trivial for portfolio scale) in exchange for instant revocation and strong XSS/CSRF posture.
+
+## ADR-004: Directed Stage-Transition Graph Instead of Arbitrary Scripting Engine
+- **Context:** Workflows need configurable stages and transition rules without building a complex visual programming language.
+- **Decision:** Model templates as `WorkflowStage` nodes + `StageTransition` directed edges (`fromStageId -> toStageId`, `allowedRoles`), validated inside `prisma.$transaction`.
+- **Trade-offs:** Easy to understand, test, and explain in interviews; does not support parallel split/join sub-branches in MVP.
+
+## ADR-005: Prisma 7 (`@prisma/adapter-mariadb`) with MySQL 8.4
+- **Context:** Target stack specifies Node.js + TypeScript + Express + MySQL + Prisma ORM. Latest stable Prisma (`7.10.1`) moves connection configuration to `prisma.config.ts` and uses driver adapters (`@prisma/adapter-mariadb`) with ESM (`"type": "module"`).
+- **Decision:** Use Prisma `7.10.1` + `@prisma/adapter-mariadb` + `mariadb` driver, constructing `PrismaMariaDb` from parsed `DATABASE_URL` with `allowPublicKeyRetrieval` enabled by default unless `allowPublicKeyRetrieval=false` is explicitly set in the URL (required by MySQL 8.4 `caching_sha2_password` over non-TLS local TCP).
+- **Trade-offs:** Aligns with current official Prisma 7 architecture and avoids deprecated binary engines; dev CLI `prisma` pulls transitive `effect <=3.22.0` (`npm audit` high advisory in CLI config only, not in runtime dependencies).
+
+## ADR-006: GitHub Repository Naming Alignment
+- **Context:** Master prompt proposed `flowforge-workflow-platform`, while GitHub (`AmriteshRanjan05`) already had `flowforge_workflow_platform`. User confirmed continuing with existing repositories.
+- **Decision:** Keep local directory as `flowforge-workflow-platform/` and push to `https://github.com/AmriteshRanjan05/flowforge_workflow_platform.git`.
