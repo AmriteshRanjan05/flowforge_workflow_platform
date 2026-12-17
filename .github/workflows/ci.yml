@@ -110,7 +110,10 @@ jobs:
       - run: npm run prisma:seed
         working-directory: backend
         env:
+          NODE_ENV: development
+          CORS_ORIGIN: http://localhost:5173
           DATABASE_URL: mysql://root:flowforge_root_dev_password@127.0.0.1:3306/flowforge
+          SESSION_SECRET: ci-only-placeholder-e2e-session-secret-32chars
       - run: npm run build
         working-directory: backend
       - run: npm ci
