@@ -20,8 +20,9 @@ Strict honesty policy: Every item below reflects actual implemented code, execut
 - Live browser E2E verification against Express + MySQL 8.4 across desktop (`1280x800`) and mobile (`390x844`) viewports with zero console/network errors and zero nested interactive elements
 
 ## 4. Verified Measurable Results
-- Backend: `5` test files / `10/10` tests passed in `3.29s` against real MySQL 8.4; `eslint`, `prettier`, `tsc`, and `build` passed.
-- Frontend: `1` test file / `5/5` tests passed in `1.17s`; `eslint`, `prettier`, `tsc`, and `vite build` (`218ms`) passed.
+- Backend: `5` test files / `10/10` tests passed (`3.10s` latest run) against real MySQL 8.4; `eslint`, `prettier`, `tsc`, and `build` passed.
+- Frontend: `1` test file / `5/5` tests passed (`1.12s` latest run); `eslint`, `prettier`, `tsc`, and `vite build` (`255ms`) passed.
+- GitHub Actions CI ([`50088564177`](https://github.com/AmriteshRanjan05/flowforge_workflow_platform/actions/runs/50088564177)): `frontend` (`31s`), `backend` (`1m19s` against MySQL 8.4), and `docker` (`1m8s`) all passed on `main`.
 - Cross-tenant test suite: verified `12` direct cross-org `403` blocks and `8` mixed-ID IDOR `404` blocks with zero data leakage.
 
 ## 5. Safe Resume Claims (FlowForge)
