@@ -1,12 +1,12 @@
 # Build Status — FlowForge
 
 ## Current Phase
-- **Current Phase:** Phase 12 — Integration Testing, Playwright E2E & Quality Engineering *(Complete)*
-- **Exact Next Task:** Ready for Phase 13 / optional approved AWS cloud deployment.
+- **Current Phase:** Phase 13A — Cloud Deployment Readiness Fixes *(Complete on `feat/phase-13a-cloud-readiness`)*
+- **Exact Next Task:** Review Phase 13A PR checks and await explicit approval before Phase 13B AWS infrastructure provisioning (zero AWS resources provisioned yet).
 
 ## Git Status
-- **Current Branch:** `main` (tracking `origin/main` at `https://github.com/AmriteshRanjan05/flowforge_workflow_platform.git`)
-- **Last Successful Commit Before Phase 12:** `52da4c1` (`Phase 11 security remediation`).
+- **Current Branch:** `feat/phase-13a-cloud-readiness` (branched from `main` `5406ab2`).
+- **Last Successful Commit Before Phase 13A:** `5406ab2` (`ci: provide SESSION_SECRET during FlowForge e2e seed step`).
 
 ## Completed Tasks
 - [x] Phase 0: Environment audit, workspace docs, and 11 repository docs created.
@@ -19,6 +19,7 @@
 - [x] CI Verification: Fixed `.github/workflows/ci.yml` (`DATABASE_URL` passed to `npx prisma generate`); verified remote GitHub Actions run [`50088564177`](https://github.com/AmriteshRanjan05/flowforge_workflow_platform/actions/runs/50088564177) succeeded across all jobs (`frontend` `31s`, `backend` `1m19s`, `docker` `1m8s`).
 - [x] Phase 11: Implemented `TRUST_PROXY=0` safe default (`TRUST_PROXY=1` ALB docs), dual IP + SHA-256-hashed email login throttling, invitation-acceptance rate limiting without test-only bypasses, `Origin`/`Sec-Fetch-Site` CSRF guard + JSON `Content-Type` enforcement (`src/middleware/csrf.ts`), threat model (`docs/SECURITY.md`), and integration security tests (`tests/integration/security.test.ts`).
 - [x] Phase 12: Added DB constraint & transactional rollback integration tests (`tests/integration/constraintsAndTransactions.test.ts`), enabled `@vitest/coverage-v8` baselines on backend (`78.76%` statements / `79.13%` lines) and frontend (`36%` statements / `37.7%` lines), built Playwright + `@axe-core/playwright` real-stack E2E suite (`frontend/e2e/flowforge.spec.ts`), fixed `<main>` landmarks on `/login` & `/register` plus `text-slate-600` contrast on muted labels, and wired `e2e` + coverage into `.github/workflows/ci.yml`.
+- [x] Phase 13A: Added official Amazon RDS global CA bundle (`backend/certs/rds-global-bundle.pem`, 114 certs), verified MariaDB adapter TLS (`DB_SSL_MODE=verify_full`, `rejectUnauthorized: true`, strict production validation in `src/config/env.ts` & `src/config/prisma.ts`), comma-separated `CORS_ORIGIN` support in `src/app.ts`, dedicated `migrator` Docker build target (`backend/Dockerfile`) + production demo-seed guard (`ALLOW_DEMO_SEED=true` + 12+ char `SEED_DEMO_PASSWORD`), `cloudConfig.test.ts`, relative `/api/v1` frontend bundle verification, and updated CI `docker` job.
 
 ## Incomplete Tasks
 - None for FlowForge MVP (Phases 1–4 complete; Phase 9 covers cross-project deployment & portfolio polish after Nexus).
@@ -31,10 +32,11 @@
   - Remaining / Deferred: Single-instance in-memory rate-limit counters (Redis store required for multi-replica scaling); `effect@3.20.0` (`GHSA-7589-6fvf-x4pw`) CLI-only advisory remains unresolved upstream in `@prisma/config@7.10.1`.
 
 ## Tests Executed & Actual Results
-- Backend `npm run test:coverage` (real MySQL 8.4 `flowforge_test`): `7` files, `14/14` tests passed (`5.11s`); `@vitest/coverage-v8` baseline: `78.76%` Statements / `61.38%` Branches / `78.44%` Functions / `79.13%` Lines.
-- Frontend `npm run test:coverage`: `1` file, `5/5` tests passed (`1.46s`); `@vitest/coverage-v8` baseline: `36%` Statements / `28.68%` Branches / `31.09%` Functions / `37.7%` Lines; `lint`, `format:check`, `typecheck`, `build` (`242ms`) passed.
-- Playwright E2E + Axe (`npm run test:e2e`, real Express `:4000` + Vite preview `:5173` + Docker MySQL `:3306`): `2/2` Chromium tests passed (`6.2s`), covering login, workspace creation/selection, template creation, task creation & assignment, stage transition, comment persistence across reload, activity log, cross-tenant `403` isolation, logout invalidation, and `0` serious/critical `@axe-core/playwright` violations across all tested pages.
-- Remote GitHub Actions CI ([`50088564177`](https://github.com/AmriteshRanjan05/flowforge_workflow_platform/actions/runs/50088564177)): Phase 10/11 green; Phase 12 CI run pending push verification.
+- Backend (`npm run lint`, `npm run format:check`, `tsc --noEmit`, `npm run build`, `npm test` against live Docker `mysql:8.4` `flowforge_test`): `8` files, `19/19` tests passed (`4.91s`), including `tests/unit/cloudConfig.test.ts` (`5/5`).
+- Frontend (`npm run lint`, `format:check`, `typecheck`, `test:coverage`, `build`): `1` file, `5/5` passed (`1.67s`, `36%` Stmts / `37.7%` Lines); `VITE_API_BASE_URL=/api/v1` build verified clean with relative `/api/v1` and zero embedded secrets.
+- Playwright E2E + Axe (`npm run test:e2e`): `2/2` Chromium tests passed (`7.8s`) with zero serious/critical accessibility violations.
+- Docker builds & migration container verification: `flowforge-backend:phase13a` (`--target runner`, `1.3GB`), `flowforge-migrator:phase13a` (`--target migrator`, `1.63GB`), and `flowforge-frontend:phase13a` (`76.4MB` with `VITE_API_BASE_URL=/api/v1`) all built cleanly; `flowforge-migrator:phase13a` executed `npx prisma migrate deploy` against `host.docker.internal:3306/flowforge_test` cleanly and rejected production `npm run prisma:seed` without `ALLOW_DEMO_SEED=true`.
+- Remote GitHub Actions CI ([`50150791710`](https://github.com/AmriteshRanjan05/flowforge_workflow_platform/actions/runs/50150791710)): Phase 12 green on `main` (`5406ab2`); Phase 13A PR CI run triggered upon push.
 
 ## Latest Architecture Decisions
 - Extracted `buttonClasses()` in `frontend/src/components/ui/Button.tsx` so navigation links styled as buttons render valid `<a>` elements without nested `<button>` tags.

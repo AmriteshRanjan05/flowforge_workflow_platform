@@ -8,13 +8,14 @@
 
 | Setting / Component | Development | Production Requirement | Source Reference |
 |---|---|---|---|
-| `NODE_ENV` | `development` | `production` (sets `Secure` session cookies behind TLS) | `backend/src/config/env.ts` |
-| `SESSION_SECRET` | Dev placeholder in `.env` (gitignored) | 32+ byte random string injected via AWS Secrets Manager / SSM | `backend/src/config/env.ts` |
-| `DATABASE_URL` | `127.0.0.1:3306` Docker MySQL | Private RDS MySQL endpoint with SSL (`?ssl=true`) | `backend/src/config/prisma.ts` |
-| `CORS_ORIGIN` | `http://localhost:5173` | Exact CloudFront/custom HTTPS origin (comma-separated if needed) | `backend/src/app.ts` |
-| Logging | Pino pretty/info | JSON structured stdout (`pino`) with password/cookie redaction | `backend/src/config/logger.ts` |
-| Proxy & Rate Limit | `TRUST_PROXY=0` (`localhost`) | **`TRUST_PROXY=1`** behind single AWS ALB so `req.ip` reads client IP rather than ALB IP | `backend/src/config/env.ts`, `backend/src/middleware/rateLimit.ts` |
-| CSRF & Media Type | Same-origin localhost | Set `CORS_ORIGIN` to exact HTTPS app origin; `Origin`/`Sec-Fetch-Site` checked automatically | `backend/src/middleware/csrf.ts` |
+| `NODE_ENV` | `development` | `production` (sets `Secure` session cookies, enforces HTTPS `CORS_ORIGIN`, non-placeholder `SESSION_SECRET`, and verified TLS) | `backend/src/config/env.ts` |
+| `SESSION_SECRET` | Dev placeholder in `.env` (gitignored) | 32+ char non-placeholder random string injected via AWS Secrets Manager / SSM | `backend/src/config/env.ts` |
+| `DATABASE_URL` | `127.0.0.1:3306` Docker MySQL | Private RDS MySQL endpoint (`mysql://...`) | `backend/src/config/prisma.ts` |
+| `DB_SSL_MODE` / `DB_SSL_CA_PATH` | `disabled` | `DB_SSL_MODE=verify_full` + Amazon RDS Global CA bundle (`/app/certs/rds-global-bundle.pem`), enforcing `rejectUnauthorized: true` (never `false`) | `backend/src/config/prisma.ts`, `backend/certs/rds-global-bundle.pem` |
+| `CORS_ORIGIN` | `http://localhost:5173` | Explicit HTTPS origin(s), comma-separated if multiple; wildcards rejected in production | `backend/src/app.ts`, `backend/src/middleware/csrf.ts` |
+| Logging | Pino info stdout | JSON structured stdout (`pino`) with password/cookie redaction | `backend/src/config/logger.ts` |
+| Proxy & Rate Limit | `TRUST_PROXY=0` (`localhost`) | **`TRUST_PROXY=1`** (ALB -> ECS) or **`TRUST_PROXY=2`** (CloudFront -> ALB -> ECS) | `backend/src/config/env.ts`, `backend/src/middleware/rateLimit.ts` |
+| CSRF & Media Type | Same-origin localhost | Same-origin CloudFront (`VITE_API_BASE_URL=/api/v1`) or same-registrable-domain subdomains (`Sec-Fetch-Site` rejects `cross-site`) | `backend/src/middleware/csrf.ts` |
 | Security Headers | Helmet defaults | `helmet()` + Nginx SPA headers (`nosniff`, `DENY`, `strict-origin-when-cross-origin`) | `backend/src/app.ts`, `frontend/nginx.conf` |
 | Health Check | `GET /api/v1/health` | Runs `SELECT 1` via Prisma; target group check every 30s | `backend/src/app.ts`, `backend/Dockerfile` |
 | Graceful Shutdown | `SIGINT` / `SIGTERM` | Closes HTTP server and calls `prisma.$disconnect()` | `backend/src/server.ts` |
@@ -30,13 +31,34 @@
 ## 2. Docker Packaging & Evaluation
 
 FlowForge includes hardened multi-stage images:
-- [`backend/Dockerfile`](../backend/Dockerfile): `node:22-alpine` builder runs `prisma generate` + TypeScript build; runtime stage installs `--omit=dev`, switches to non-root user `flowforge`, and configures `HEALTHCHECK` against `/api/v1/health`.
-- [`frontend/Dockerfile`](../frontend/Dockerfile): `node:22-alpine` builds the static Vite bundle with build-time `VITE_API_BASE_URL`, served by `nginx:1.27-alpine` with immutable `/assets/` caching and SPA fallback (`try_files $uri $uri/ /index.html`).
+- [`backend/Dockerfile`](../backend/Dockerfile) defines dedicated **`migrator`** and **`runner`** build targets:
+  - `runner` (default): `npm ci --omit=dev`, compiled `dist/` (including Prisma client), `/app/certs/rds-global-bundle.pem`, non-root user `flowforge`, and `/api/v1/health` `HEALTHCHECK`. Excludes `prisma/`, `src/`, `tsx`, and dev tools.
+  - `migrator`: packages full `node_modules` (`prisma` CLI + `tsx`), `prisma/`, `prisma.config.ts`, `src/`, and `/app/certs/rds-global-bundle.pem` for pre-release schema deployment.
+- [`frontend/Dockerfile`](../frontend/Dockerfile): `node:22-alpine` builds the static Vite bundle with build-time `VITE_API_BASE_URL` (supporting `/api/v1` for CloudFront same-origin routing), served by `nginx:1.27-alpine`.
 
-### Build & Run Locally
+### Build & Production Migration Procedure
 ```bash
-docker build -t flowforge-backend:latest ./backend
-docker build --build-arg VITE_API_BASE_URL=http://localhost:4000/api/v1 -t flowforge-frontend:latest ./frontend
+# 1. Build runtime API image, dedicated migrator image, and relative-API frontend image
+docker build --target runner -t flowforge-backend:latest ./backend
+docker build --target migrator -t flowforge-migrator:latest ./backend
+docker build --build-arg VITE_API_BASE_URL=/api/v1 -t flowforge-frontend:latest ./frontend
+
+# 2. Run schema migrations as a one-off release task before shifting ALB traffic
+# Include sslcert & sslaccept=strict on RDS URLs for Prisma's schema engine
+docker run --rm \
+  -e NODE_ENV=production \
+  -e DATABASE_URL="mysql://flowforge:<PASSWORD>@<RDS_HOST>:3306/flowforge?sslcert=/app/certs/rds-global-bundle.pem&sslaccept=strict" \
+  flowforge-migrator:latest npx prisma migrate deploy
+
+# 3. Optional controlled seeding (never run automatically in production; requires ALLOW_DEMO_SEED=true + 12+ char SEED_DEMO_PASSWORD)
+docker run --rm \
+  -e NODE_ENV=production \
+  -e ALLOW_DEMO_SEED=true \
+  -e SEED_DEMO_PASSWORD="<STRONG_12_CHAR_DEMO_PASSWORD>" \
+  -e DB_SSL_MODE=verify_full \
+  -e DB_SSL_CA_PATH=/app/certs/rds-global-bundle.pem \
+  -e DATABASE_URL="mysql://flowforge:<PASSWORD>@<RDS_HOST>:3306/flowforge" \
+  flowforge-migrator:latest npm run prisma:seed
 ```
 
 **Why Docker adds value:** Reproducible Node 22 / Prisma / Nginx runtime parity between developer laptops, GitHub Actions CI, and cloud container runtimes (AWS ECS Fargate).
