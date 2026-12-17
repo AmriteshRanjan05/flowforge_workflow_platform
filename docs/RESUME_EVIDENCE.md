@@ -25,6 +25,7 @@ Strict honesty policy: Every item below reflects actual implemented code, execut
 - Frontend: `1` test file / `5/5` tests passed (`1.67s`); `eslint`, `prettier`, `tsc`, and `vite build` passed (including `VITE_API_BASE_URL=/api/v1`).
 - Playwright + Axe E2E: `2/2` Chromium tests passed (`7.8s`) end-to-end against real MySQL 8.4.
 - Docker targets: `flowforge-backend` (`--target runner`, `1.3GB`), `flowforge-migrator` (`--target migrator`, `1.63GB`), and `flowforge-frontend` (`76.4MB`) built cleanly; migrator verified against `flowforge_test` MySQL.
+- GitHub Actions CI (`main` merge `35bf93a`, run [`50157602147`](https://github.com/AmriteshRanjan05/flowforge_workflow_platform/actions/runs/50157602147)): `backend` (`55s`), `frontend` (`24s`), `e2e` (`1m53s`, Playwright + Axe), and `docker` (`2m20s`, including `flowforge-migrator` MySQL check) all **`success`**.
 - Cross-tenant test suite: verified `12` direct cross-org `403` blocks and `8` mixed-ID IDOR `404` blocks with zero data leakage.
 
 ## 5. Safe Resume Claims (FlowForge)

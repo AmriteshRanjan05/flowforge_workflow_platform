@@ -1,12 +1,12 @@
 # Build Status — FlowForge
 
 ## Current Phase
-- **Current Phase:** Phase 13A — Cloud Deployment Readiness Fixes *(Complete on `feat/phase-13a-cloud-readiness`)*
-- **Exact Next Task:** Review Phase 13A PR checks and await explicit approval before Phase 13B AWS infrastructure provisioning (zero AWS resources provisioned yet).
+- **Current Phase:** Phase 13A — Cloud Deployment Readiness Fixes *(Merged into `main`)*
+- **Exact Next Task:** Await explicit user instruction for Phase 13B AWS infrastructure provisioning (zero AWS resources provisioned yet).
 
 ## Git Status
-- **Current Branch:** `feat/phase-13a-cloud-readiness` (branched from `main` `5406ab2`).
-- **Last Successful Commit Before Phase 13A:** `5406ab2` (`ci: provide SESSION_SECRET during FlowForge e2e seed step`).
+- **Current Branch:** `main` (tracking `origin/main` at `https://github.com/AmriteshRanjan05/flowforge_workflow_platform.git`)
+- **Last Successful Merge Commit:** `35bf93a` (`Merge pull request #1 from AmriteshRanjan05/feat/phase-13a-cloud-readiness`, PR #1 head `634a36d`).
 
 ## Completed Tasks
 - [x] Phase 0: Environment audit, workspace docs, and 11 repository docs created.
@@ -36,7 +36,7 @@
 - Frontend (`npm run lint`, `format:check`, `typecheck`, `test:coverage`, `build`): `1` file, `5/5` passed (`1.67s`, `36%` Stmts / `37.7%` Lines); `VITE_API_BASE_URL=/api/v1` build verified clean with relative `/api/v1` and zero embedded secrets.
 - Playwright E2E + Axe (`npm run test:e2e`): `2/2` Chromium tests passed (`7.8s`) with zero serious/critical accessibility violations.
 - Docker builds & migration container verification: `flowforge-backend:phase13a` (`--target runner`, `1.3GB`), `flowforge-migrator:phase13a` (`--target migrator`, `1.63GB`), and `flowforge-frontend:phase13a` (`76.4MB` with `VITE_API_BASE_URL=/api/v1`) all built cleanly; `flowforge-migrator:phase13a` executed `npx prisma migrate deploy` against `host.docker.internal:3306/flowforge_test` cleanly and rejected production `npm run prisma:seed` without `ALLOW_DEMO_SEED=true`.
-- Remote GitHub Actions CI ([`50150791710`](https://github.com/AmriteshRanjan05/flowforge_workflow_platform/actions/runs/50150791710)): Phase 12 green on `main` (`5406ab2`); Phase 13A PR CI run triggered upon push.
+- Remote GitHub Actions CI ([`50157602147`](https://github.com/AmriteshRanjan05/flowforge_workflow_platform/actions/runs/50157602147) on `main` merge `35bf93a`): **`success`** across `e2e` (`1m53s`, `2 passed`), `backend` (`55s`), `docker` (`2m20s` including real-MySQL `flowforge-migrator` verification), and `frontend` (`24s`); pre-merge PR #1 CI ([`50156147743`](https://github.com/AmriteshRanjan05/flowforge_workflow_platform/actions/runs/50156147743)) also **`success`**.
 
 ## Latest Architecture Decisions
 - Extracted `buttonClasses()` in `frontend/src/components/ui/Button.tsx` so navigation links styled as buttons render valid `<a>` elements without nested `<button>` tags.
