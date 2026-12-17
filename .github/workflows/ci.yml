@@ -45,7 +45,7 @@ jobs:
       - run: npm run format:check
       - run: npm run typecheck
       - run: npm run build
-      - run: npm test
+      - run: npm run test:coverage
         env:
           NODE_ENV: test
           PORT: "4000"
@@ -70,8 +70,61 @@ jobs:
       - run: npm run lint
       - run: npm run format:check
       - run: npm run typecheck
-      - run: npm test
+      - run: npm run test:coverage
       - run: npm run build
+
+  e2e:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: flowforge_root_dev_password
+          MYSQL_DATABASE: flowforge
+          MYSQL_USER: flowforge
+          MYSQL_PASSWORD: flowforge_dev_password
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost -u root -pflowforge_root_dev_password"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: "**/package-lock.json"
+      - run: npm --prefix backend ci
+      - run: npx --prefix backend prisma generate
+        env:
+          DATABASE_URL: mysql://root:flowforge_root_dev_password@127.0.0.1:3306/flowforge
+      - run: npx --prefix backend prisma migrate deploy
+        env:
+          DATABASE_URL: mysql://root:flowforge_root_dev_password@127.0.0.1:3306/flowforge
+      - run: npm --prefix backend run prisma:seed
+        env:
+          DATABASE_URL: mysql://root:flowforge_root_dev_password@127.0.0.1:3306/flowforge
+      - run: npm --prefix backend run build
+      - run: npm --prefix frontend ci
+      - run: npm --prefix frontend run build
+        env:
+          VITE_API_BASE_URL: http://localhost:4000/api/v1
+      - run: npm --prefix frontend exec playwright install --with-deps chromium
+      - run: npm --prefix frontend run test:e2e
+        env:
+          DATABASE_URL: mysql://root:flowforge_root_dev_password@127.0.0.1:3306/flowforge
+          SESSION_SECRET: ci-only-placeholder-e2e-session-secret-32chars
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: flowforge-playwright-diagnostics
+          path: |
+            frontend/playwright-report
+            frontend/test-results
+          retention-days: 7
 
   docker:
     runs-on: ubuntu-latest

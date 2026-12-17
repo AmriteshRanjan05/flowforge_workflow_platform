@@ -46,3 +46,8 @@
     - Verified responsive mobile (`390x844`) zero horizontal overflow and mobile nav toggle, plus desktop (`1280x800`) layout.
     - Verified `0` console errors, `0` failed network requests, and `0` nested `a button` elements after replacing `<Link><Button>` with `buttonClasses()`.
     - Captured real screenshots (`assets/dashboard.png`, `assets/instance-detail.png`).
+- **Phase 12 (2026-12-18):**
+  - **Expanded Real-MySQL Integration & Constraints (`tests/integration/constraintsAndTransactions.test.ts`):** verified duplicate template name per org (`409`), non-member assignee rejection (`400`) leaving `0` orphan instances/activity rows, invalid self/backward stage transition (`409`) leaving only `1` `INSTANCE_STAGE_CHANGED` audit row, and last-Owner `DELETE` block (`409 LAST_OWNER`).
+  - **Backend Coverage (`npm run test:coverage`):** `7` test files, `14/14` passed (`5.11s`) -> `78.76%` Statements / `61.38%` Branches / `78.44%` Functions / `79.13%` Lines.
+  - **Frontend Unit/Component Coverage (`npm run test:coverage`):** `1` test file, `5/5` passed (`1.46s`) -> `36%` Statements / `28.68%` Branches / `31.09%` Functions / `37.7%` Lines.
+  - **Playwright E2E + Axe Accessibility (`npm run test:e2e` against live Express + Vite preview + MySQL 8.4):** `2/2` Chromium tests passed (`6.2s`), covering all 10 end-to-end flows with zero mocked core APIs and zero serious/critical `axe-core` violations across `/login`, `/register`, `/dashboard`, `/workspaces`, `/workflows`, `/workflows/new`, `/tasks`, `/instances/:id`, `/activity`, and `/team` (after fixing `<main>` landmarks on auth pages and `text-slate-600` contrast on card labels).

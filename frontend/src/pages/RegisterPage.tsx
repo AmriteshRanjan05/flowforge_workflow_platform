@@ -40,7 +40,7 @@ export function RegisterPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 flex items-center justify-center p-4">
+    <main className="min-h-screen bg-slate-950 flex items-center justify-center p-4">
       <div className="w-full max-w-md space-y-6">
         <div className="text-center">
           <div className="mx-auto h-11 w-11 rounded-xl bg-indigo-500 flex items-center justify-center font-bold text-white text-lg">
@@ -118,6 +118,6 @@ export function RegisterPage() {
           </p>
         </form>
       </div>
-    </div>
+    </main>
   );
 }

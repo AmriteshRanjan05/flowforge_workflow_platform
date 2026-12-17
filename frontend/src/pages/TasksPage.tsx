@@ -411,7 +411,7 @@ export function TasksPage() {
                             {isOverdue ? " (Overdue)" : ""}
                           </span>
                         ) : (
-                          <span className="text-slate-400">—</span>
+                          <span className="text-slate-600">—</span>
                         )}
                       </td>
                     </tr>

@@ -99,18 +99,23 @@ npm run lint
 npm run format:check
 npm run typecheck
 npm run build
-npm test
+npm run test:coverage
 ```
 
-### Frontend
+### Frontend & Playwright E2E + Axe Accessibility
 ```bash
 cd frontend
 npm run lint
 npm run format:check
 npm run typecheck
-npm test
+npm run test:coverage
 npm run build
+
+# Real Chromium E2E + @axe-core/playwright against Express (:4000), Vite preview (:5173), and MySQL (:3306)
+npx playwright install chromium   # once locally
+npm run test:e2e
 ```
+Note: `test:e2e` expects the backend build (`npm --prefix ../backend run build`), seeded MySQL (`flowforge`), and frontend build (`npm run build`) to be up to date; GitHub Actions runs all `backend`, `frontend`, `e2e`, and `docker` jobs automatically on every push to `main`.
 
 ## Current Scope & Limitations
 

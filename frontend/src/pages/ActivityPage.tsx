@@ -115,7 +115,7 @@ export function ActivityPage() {
                   )}
                   <p className="text-xs font-mono text-slate-500">{JSON.stringify(ev.metadata)}</p>
                 </div>
-                <span className="text-xs text-slate-400">
+                <span className="text-xs text-slate-600">
                   {new Date(ev.createdAt).toLocaleString()}
                 </span>
               </li>

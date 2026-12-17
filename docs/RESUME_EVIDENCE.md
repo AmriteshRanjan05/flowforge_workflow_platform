@@ -15,14 +15,15 @@ Strict honesty policy: Every item below reflects actual implemented code, execut
 - React 19 + TypeScript + Vite + Tailwind CSS SaaS frontend (Login, Register, Workspaces, Operational Dashboard, Workflow Templates & Builder, Task Assignments, Instance Detail, Activity History, Team Management, Settings/Notifications)
 
 ## 3. Tested Features (Verified)
-- Backend Vitest + Supertest integration & unit tests against real Docker MySQL 8.4 (`6` files, `13/13` tests passed), including cross-tenant `403`/`404` IDOR isolation checks, RBAC enforcement, state-machine transition validation, `TRUST_PROXY` / rate-limit / `Origin` + `Sec-Fetch-Site` security checks (`security.test.ts`), and `npm audit` verification
+- Backend Vitest + Supertest integration & unit tests against real Docker MySQL 8.4 (`7` files, `14/14` tests passed), including cross-tenant `403`/`404` IDOR isolation checks, RBAC enforcement, state-machine transition validation, DB constraints & atomic rollback invariants (`constraintsAndTransactions.test.ts`), `TRUST_PROXY` / rate-limit / `Origin` + `Sec-Fetch-Site` security checks (`security.test.ts`), and `npm audit` verification
 - Frontend Vitest + React Testing Library tests (`1` file, `5/5` tests passed)
-- Live browser E2E verification against Express + MySQL 8.4 across desktop (`1280x800`) and mobile (`390x844`) viewports with zero console/network errors and zero nested interactive elements
+- Reproducible Playwright Chromium E2E + `@axe-core/playwright` accessibility suite (`2/2` passed against live Express + Vite preview + MySQL 8.4 with zero mocked APIs), verifying multi-tenant lifecycle, reload persistence, cross-org `403`, logout session invalidation, and zero serious/critical accessibility violations
 
 ## 4. Verified Measurable Results
-- Backend: `6` test files / `13/13` tests passed (`3.91s`) against real MySQL 8.4; `eslint`, `prettier`, `tsc`, and `build` passed.
-- Frontend: `1` test file / `5/5` tests passed (`1.12s` latest run); `eslint`, `prettier`, `tsc`, and `vite build` (`255ms`) passed.
-- GitHub Actions CI ([`50088564177`](https://github.com/AmriteshRanjan05/flowforge_workflow_platform/actions/runs/50088564177)): `frontend` (`31s`), `backend` (`1m19s` against MySQL 8.4), and `docker` (`1m8s`) all passed on `main`.
+- Backend: `7` test files / `14/14` tests passed (`5.11s`) against real MySQL 8.4; `@vitest/coverage-v8` baseline `78.76%` Statements / `79.13%` Lines; `eslint`, `prettier`, `tsc`, and `build` passed.
+- Frontend: `1` test file / `5/5` tests passed (`1.46s`); `@vitest/coverage-v8` baseline `36%` Statements / `37.7%` Lines; `eslint`, `prettier`, `tsc`, and `vite build` (`242ms`) passed.
+- Playwright + Axe E2E: `2/2` Chromium tests passed (`6.2s`) end-to-end against real MySQL 8.4.
+- GitHub Actions CI: includes automated `backend` (`npm run test:coverage` + MySQL 8.4), `frontend` (`npm run test:coverage`), `e2e` (MySQL 8.4 + seeded Playwright Chromium + Axe), and `docker` jobs.
 - Cross-tenant test suite: verified `12` direct cross-org `403` blocks and `8` mixed-ID IDOR `404` blocks with zero data leakage.
 
 ## 5. Safe Resume Claims (FlowForge)

@@ -199,7 +199,7 @@ export function DashboardPage() {
                       </Link>
                     )}
                   </div>
-                  <span className="text-xs text-slate-400 shrink-0">
+                  <span className="text-xs text-slate-600 shrink-0">
                     {new Date(event.createdAt).toLocaleDateString()}
                   </span>
                 </li>
