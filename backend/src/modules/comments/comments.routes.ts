@@ -1,11 +1,18 @@
 import { Router } from "express";
 import { requireAuth } from "../../middleware/auth.js";
+import { createAuthRateLimiters, type AppRateLimiters } from "../../middleware/rateLimit.js";
 import { requireOrgMembership } from "../../middleware/tenant.js";
 import { createCommentHandler, listCommentsHandler } from "./comments.controller.js";
 
-export const commentsRouter = Router({ mergeParams: true });
+export function createCommentsRouter(limiters: AppRateLimiters = createAuthRateLimiters()) {
+  const router = Router({ mergeParams: true });
 
-commentsRouter.use(requireAuth, requireOrgMembership);
+  router.use(requireAuth, requireOrgMembership);
 
-commentsRouter.get("/", listCommentsHandler);
-commentsRouter.post("/", createCommentHandler);
+  router.get("/", limiters.orgReadLimiter, listCommentsHandler);
+  router.post("/", limiters.orgWriteLimiter, limiters.orgTenantWriteLimiter, createCommentHandler);
+
+  return router;
+}
+
+export const commentsRouter = createCommentsRouter();

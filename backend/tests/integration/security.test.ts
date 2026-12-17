@@ -134,4 +134,118 @@ describe("Security Hardening: Rate Limiting, Trusted Proxy, and CSRF Guards", ()
     expect(validLogout.status).toBe(200);
     expect(validLogout.body.data.loggedOut).toBe(true);
   });
+
+  it("extracts RFC 7239 Forwarded client IP behind AWS HTTP API without trusting spoofed left entries", async () => {
+    const httpApiApp = createApp({
+      trustProxy: 2,
+      trustedProxyCidrs: ["127.0.0.1/32", "::1/128"],
+      rateLimits: {
+        windowMs: 60_000,
+        authRegisterIpMax: 2,
+        authLoginIpMax: 5,
+        loginAccountMax: 10,
+      },
+    });
+
+    // Two registrations from real client IP 198.51.100.40 via edge hop 203.0.113.8 succeed
+    for (const [idx, spoofLeft] of ["1.1.1.1", "8.8.8.8"].entries()) {
+      const res = await request(httpApiApp)
+        .post("/api/v1/auth/register")
+        .set(
+          "Forwarded",
+          `for=${spoofLeft}, for=_hidden, for="198.51.100.40:443";proto=https, for=203.0.113.8`,
+        )
+        .send({
+          email: `fwd${idx}@example.com`,
+          name: `Fwd User ${idx}`,
+          password: "StrongPassword123!",
+        });
+      expect(res.status).toBe(201);
+    }
+
+    // 3rd attempt from same real client IP even with new spoofed left IP hits 429 RATE_LIMITED
+    const blocked = await request(httpApiApp)
+      .post("/api/v1/auth/register")
+      .set("Forwarded", `for=9.9.9.9, for=_hidden, for=198.51.100.40, for=203.0.113.8`)
+      .send({
+        email: "fwd2@example.com",
+        name: "Fwd Blocked",
+        password: "StrongPassword123!",
+      });
+    expect(blocked.status).toBe(429);
+    expect(blocked.body.error.code).toBe("RATE_LIMITED");
+
+    // Different real client IP gets an independent bucket
+    const distinctClient = await request(httpApiApp)
+      .post("/api/v1/auth/register")
+      .set("Forwarded", `for=198.51.100.41, for=203.0.113.8`)
+      .send({
+        email: "fwd-other@example.com",
+        name: "Fwd Other",
+        password: "StrongPassword123!",
+      });
+    expect(distinctClient.status).toBe(201);
+  });
+
+  it("enforces authenticated org/user rate limits, cross-tenant isolation, prod CSP, and 413 payload caps", async () => {
+    const throttledApp = createApp({
+      enableApiDocs: false,
+      rateLimits: {
+        apiWindowMs: 60_000,
+        orgCreateMax: 2,
+        orgWriteMax: 2,
+        orgTenantWriteMax: 10,
+        expensiveReadMax: 2,
+      },
+    });
+
+    const ownerAgent = request.agent(throttledApp);
+    await ownerAgent.post("/api/v1/auth/register").send({
+      email: "owner-rl@example.com",
+      name: "Owner RL",
+      password: "StrongPassword123!",
+    });
+
+    const org1 = await ownerAgent.post("/api/v1/orgs").send({ name: "RL Org 1", slug: "rl-org-1" });
+    expect(org1.status).toBe(201);
+    const orgId = org1.body.data.id as string;
+
+    const org2 = await ownerAgent.post("/api/v1/orgs").send({ name: "RL Org 2", slug: "rl-org-2" });
+    expect(org2.status).toBe(201);
+
+    // 3rd org creation by same user hits orgCreateMax=2
+    const org3 = await ownerAgent.post("/api/v1/orgs").send({ name: "RL Org 3", slug: "rl-org-3" });
+    expect(org3.status).toBe(429);
+    expect(org3.body.error.code).toBe("RATE_LIMITED");
+
+    // Cross-tenant user rejected with 403 FORBIDDEN even before reaching org handlers
+    const outsiderAgent = request.agent(throttledApp);
+    await outsiderAgent.post("/api/v1/auth/register").send({
+      email: "outsider-rl@example.com",
+      name: "Outsider RL",
+      password: "StrongPassword123!",
+    });
+    const crossTenant = await outsiderAgent.get(`/api/v1/orgs/${orgId}/dashboard`);
+    expect(crossTenant.status).toBe(403);
+
+    // Authenticated expensive dashboard query limited after 2 hits per user/org
+    expect((await ownerAgent.get(`/api/v1/orgs/${orgId}/dashboard`)).status).toBe(200);
+    expect((await ownerAgent.get(`/api/v1/orgs/${orgId}/dashboard`)).status).toBe(200);
+    const dashThrottled = await ownerAgent.get(`/api/v1/orgs/${orgId}/dashboard`);
+    expect(dashThrottled.status).toBe(429);
+
+    // Production Swagger UI is disabled and Content-Security-Policy remains intact
+    const prodDocs = await request(throttledApp).get("/api/docs/");
+    expect(prodDocs.status).toBe(404);
+    expect(prodDocs.headers["content-security-policy"]).toBeTruthy();
+
+    // Oversized JSON body > 1 MB returns 413 PAYLOAD_TOO_LARGE
+    const hugePayload = JSON.stringify({ name: "x".repeat(1_200_000), slug: "huge-org" });
+    const tooLarge = await ownerAgent
+      .post("/api/v1/orgs")
+      .set("Content-Type", "application/json")
+      .send(hugePayload);
+    expect(tooLarge.status).toBe(413);
+    expect(tooLarge.body.error.code).toBe("PAYLOAD_TOO_LARGE");
+  });
 });

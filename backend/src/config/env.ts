@@ -2,6 +2,7 @@ import "dotenv/config";
 import fs from "node:fs";
 import path from "node:path";
 import { z } from "zod";
+import { compileTrustedProxyCidrs } from "../utils/clientIp.js";
 
 export type DbSslMode = "disabled" | "verify_full";
 
@@ -64,6 +65,7 @@ const rawEnvSchema = z.object({
   COOKIE_NAME: z.string().min(1).default("flowforge_session"),
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).default("info"),
   TRUST_PROXY: z.coerce.number().int().min(0).max(5).default(0),
+  TRUSTED_PROXY_CIDRS: z.string().optional(),
 });
 
 export interface AppEnv {
@@ -78,6 +80,7 @@ export interface AppEnv {
   COOKIE_NAME: string;
   LOG_LEVEL: "fatal" | "error" | "warn" | "info" | "debug" | "trace" | "silent";
   TRUST_PROXY: number;
+  TRUSTED_PROXY_CIDRS: string[];
 }
 
 export function parseEnv(
@@ -167,6 +170,19 @@ export function parseEnv(
     }
   }
 
+  const trustedProxyCidrs = (data.TRUSTED_PROXY_CIDRS ?? "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  try {
+    compileTrustedProxyCidrs(trustedProxyCidrs);
+  } catch (err) {
+    fieldErrors.TRUSTED_PROXY_CIDRS = [
+      err instanceof Error ? err.message : "Invalid TRUSTED_PROXY_CIDRS",
+    ];
+  }
+
   if (Object.keys(fieldErrors).length > 0) {
     return { ok: false, errors: fieldErrors };
   }
@@ -175,6 +191,7 @@ export function parseEnv(
     ok: true,
     data: {
       ...data,
+      TRUSTED_PROXY_CIDRS: trustedProxyCidrs,
       DB_SSL_MODE: effectiveSslMode,
       ...(effectiveCaPath ? { DB_SSL_CA_PATH: effectiveCaPath } : {}),
     },

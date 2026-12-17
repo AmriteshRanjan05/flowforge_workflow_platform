@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { requireAuth } from "../../middleware/auth.js";
+import { createAuthRateLimiters, type AppRateLimiters } from "../../middleware/rateLimit.js";
 import { requireOrgMembership } from "../../middleware/tenant.js";
 import {
   createInstanceHandler,
@@ -9,12 +10,28 @@ import {
   updateInstanceHandler,
 } from "./instances.controller.js";
 
-export const instancesRouter = Router({ mergeParams: true });
+export function createInstancesRouter(limiters: AppRateLimiters = createAuthRateLimiters()) {
+  const router = Router({ mergeParams: true });
 
-instancesRouter.use(requireAuth, requireOrgMembership);
+  router.use(requireAuth, requireOrgMembership);
 
-instancesRouter.get("/", listInstancesHandler);
-instancesRouter.post("/", createInstanceHandler);
-instancesRouter.get("/:instanceId", getInstanceHandler);
-instancesRouter.patch("/:instanceId", updateInstanceHandler);
-instancesRouter.post("/:instanceId/transition", transitionInstanceHandler);
+  router.get("/", limiters.orgReadLimiter, listInstancesHandler);
+  router.post("/", limiters.orgWriteLimiter, limiters.orgTenantWriteLimiter, createInstanceHandler);
+  router.get("/:instanceId", limiters.orgReadLimiter, getInstanceHandler);
+  router.patch(
+    "/:instanceId",
+    limiters.orgWriteLimiter,
+    limiters.orgTenantWriteLimiter,
+    updateInstanceHandler,
+  );
+  router.post(
+    "/:instanceId/transition",
+    limiters.orgWriteLimiter,
+    limiters.orgTenantWriteLimiter,
+    transitionInstanceHandler,
+  );
+
+  return router;
+}
+
+export const instancesRouter = createInstancesRouter();

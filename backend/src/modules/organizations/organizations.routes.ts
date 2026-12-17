@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { requireAuth } from "../../middleware/auth.js";
+import { createAuthRateLimiters, type AppRateLimiters } from "../../middleware/rateLimit.js";
 import { requireOrgMembership, requireOrgRole } from "../../middleware/tenant.js";
 import {
   createOrgHandler,
@@ -8,16 +9,24 @@ import {
   updateOrgHandler,
 } from "./organizations.controller.js";
 
-export const organizationsRouter = Router();
+export function createOrganizationsRouter(limiters: AppRateLimiters = createAuthRateLimiters()) {
+  const router = Router();
 
-organizationsRouter.use(requireAuth);
+  router.use(requireAuth);
 
-organizationsRouter.post("/", createOrgHandler);
-organizationsRouter.get("/", listOrgsHandler);
-organizationsRouter.get("/:orgId", requireOrgMembership, getOrgHandler);
-organizationsRouter.patch(
-  "/:orgId",
-  requireOrgMembership,
-  requireOrgRole("OWNER", "ADMIN"),
-  updateOrgHandler,
-);
+  router.post("/", limiters.orgCreateLimiter, createOrgHandler);
+  router.get("/", limiters.orgReadLimiter, listOrgsHandler);
+  router.get("/:orgId", requireOrgMembership, limiters.orgReadLimiter, getOrgHandler);
+  router.patch(
+    "/:orgId",
+    requireOrgMembership,
+    requireOrgRole("OWNER", "ADMIN"),
+    limiters.orgWriteLimiter,
+    limiters.orgTenantWriteLimiter,
+    updateOrgHandler,
+  );
+
+  return router;
+}
+
+export const organizationsRouter = createOrganizationsRouter();

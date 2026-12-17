@@ -1,11 +1,11 @@
 # Build Status — FlowForge
 
 ## Current Phase
-- **Current Phase:** Phase 13A — Cloud Deployment Readiness Fixes *(Merged into `main`)*
-- **Exact Next Task:** Await explicit user instruction for Phase 13B AWS infrastructure provisioning (zero AWS resources provisioned yet).
+- **Current Phase:** Phase 13B-2 — Pre-Deployment Security Remediation *(On feature branch `feat/phase-13b2-security-remediation`; awaiting read-only review before merge)*
+- **Exact Next Task:** Read-only review of `feat/phase-13b2-security-remediation`, approve merge/CI verification, and proceed with Phase 13B-2 AWS account preflight (zero AWS resources provisioned yet).
 
 ## Git Status
-- **Current Branch:** `main` (tracking `origin/main` at `https://github.com/AmriteshRanjan05/flowforge_workflow_platform.git`)
+- **Current Branch:** `feat/phase-13b2-security-remediation` (branched from `main` `cc61a65`; `main` untouched)
 - **Last Successful Merge Commit:** `35bf93a` (`Merge pull request #1 from AmriteshRanjan05/feat/phase-13a-cloud-readiness`, PR #1 head `634a36d`).
 
 ## Completed Tasks
@@ -20,23 +20,26 @@
 - [x] Phase 11: Implemented `TRUST_PROXY=0` safe default (`TRUST_PROXY=1` ALB docs), dual IP + SHA-256-hashed email login throttling, invitation-acceptance rate limiting without test-only bypasses, `Origin`/`Sec-Fetch-Site` CSRF guard + JSON `Content-Type` enforcement (`src/middleware/csrf.ts`), threat model (`docs/SECURITY.md`), and integration security tests (`tests/integration/security.test.ts`).
 - [x] Phase 12: Added DB constraint & transactional rollback integration tests (`tests/integration/constraintsAndTransactions.test.ts`), enabled `@vitest/coverage-v8` baselines on backend (`78.76%` statements / `79.13%` lines) and frontend (`36%` statements / `37.7%` lines), built Playwright + `@axe-core/playwright` real-stack E2E suite (`frontend/e2e/flowforge.spec.ts`), fixed `<main>` landmarks on `/login` & `/register` plus `text-slate-600` contrast on muted labels, and wired `e2e` + coverage into `.github/workflows/ci.yml`.
 - [x] Phase 13A: Added official Amazon RDS global CA bundle (`backend/certs/rds-global-bundle.pem`, 114 certs), verified MariaDB adapter TLS (`DB_SSL_MODE=verify_full`, `rejectUnauthorized: true`, strict production validation in `src/config/env.ts` & `src/config/prisma.ts`), comma-separated `CORS_ORIGIN` support in `src/app.ts`, dedicated `migrator` Docker build target (`backend/Dockerfile`) + production demo-seed guard (`ALLOW_DEMO_SEED=true` + 12+ char `SEED_DEMO_PASSWORD`), `cloudConfig.test.ts`, relative `/api/v1` frontend bundle verification, and updated CI `docker` job.
+- [x] Phase 13B-2 Security Remediation (`feat/phase-13b2-security-remediation`): Implemented bounded RFC 7239 `Forwarded` + `X-Forwarded-For` right-to-left IP resolution (`src/utils/clientIp.ts`, `TRUSTED_PROXY_CIDRS` in `src/config/env.ts`), tightened auth/register IP limits (`15/15m` register, `40/15m` login), added per-user and per-tenant authenticated write/read/expensive-query rate limiters across all modules (`src/middleware/rateLimit.ts`), disabled `/api/docs` Swagger UI CSP bypass in `NODE_ENV=production` (`src/app.ts`), added `413 PAYLOAD_TOO_LARGE` error mapping & bounded 404 paths (`src/middleware/errorHandler.ts`), and configured `30s` HTTP `requestTimeout` / `10s` `headersTimeout` (`src/server.ts`).
 
 ## Incomplete Tasks
 - None for FlowForge MVP (Phases 1–4 complete; Phase 9 covers cross-project deployment & portfolio polish after Nexus).
 
 ## Known Bugs / Blockers
-- **Dev-only audit note:** `npm audit` and `npm audit --omit=dev` in `backend/` report 3 high advisories (`GHSA-7589-6fvf-x4pw` / `effect@3.20.0` ReDoS via `@prisma/config@7.10.1` -> `prisma@7.10.1`), confirmed CLI-only (`npm ls effect`) and not invoked at Express runtime; do not force-downgrade to Prisma 6.
+- **Dependency & Image Scan Notes (Phase 13B-2 Trivy + `npm audit`):**
+  - `npm audit` / `npm audit --omit=dev` & `trivy fs` report `effect@3.20.0` (`GHSA-7589-6fvf-x4pw` / `CVE-2026-121707` High ReDoS in `Schema.TemplateLiteral`) via `@prisma/config@7.10.1` -> `prisma@7.10.1` (`devOptional` peer dependency, also pulled into `runner` `node_modules` via `@prisma/client` peer chain; CLI/config loading only, not imported at Express runtime; unresolved upstream).
+  - `trivy image --severity HIGH,CRITICAL flowforge-backend:phase13b2`: Alpine `3.25.1` OS packages have `0` CVEs; Express application runtime packages have `0` CVEs aside from `app/node_modules/effect@3.20.0`; global `/usr/local/lib/node_modules/npm` inside `node:22-alpine` carries `35` bundled CLI CVEs (`34 HIGH`, `1 CRITICAL` Windows `cross-spawn` `CVE-2026-137199`, `tar`, `brace-expansion`, `pacote`, `picomatch`, `sigstore` — not invoked by `node dist/server.js`).
+  - `trivy fs` flagged `DS-0002` (HIGH: root `USER` in `frontend/Dockerfile` `nginx:1.27-alpine`, used only in local Compose; production frontend uses Vercel).
 - **Engine warning:** `vitest@5.1.2` prints `EBADENGINE` warning on Node `v25.2.1` (tests execute cleanly).
-- **Phase 11 Security Status (`docs/SECURITY.md`):**
-  - Implemented & verified: `TRUST_PROXY=0` default, IP + hashed-account login throttling, `/invitations/:token/accept` rate limiting, `Origin`/`Sec-Fetch-Site` CSRF + JSON `Content-Type` middleware (`6` test files / `13/13` backend tests passed in `3.91s`).
-  - Remaining / Deferred: Single-instance in-memory rate-limit counters (Redis store required for multi-replica scaling); `effect@3.20.0` (`GHSA-7589-6fvf-x4pw`) CLI-only advisory remains unresolved upstream in `@prisma/config@7.10.1`.
+- **Phase 13B-2 Security Status (`docs/SECURITY.md`):**
+  - Implemented & verified: IP + hashed-account login throttling, authenticated per-user & per-org endpoint rate limits, bounded RFC 7239 `Forwarded` / `X-Forwarded-For` IP extraction (`TRUSTED_PROXY_CIDRS`), production Swagger CSP gating, `30s` HTTP request timeout, `413 PAYLOAD_TOO_LARGE` error handler, and `Origin`/`Sec-Fetch-Site` CSRF (`9` backend files, `27/27` tests passed in `5.76s`).
+  - Remaining / Deferred: Single-instance in-memory rate-limit counters (keep ECS `desired_count <= 1` until shared Redis store); `effect@3.20.0` (`CVE-2026-121707`) upstream advisory.
 
 ## Tests Executed & Actual Results
-- Backend (`npm run lint`, `npm run format:check`, `tsc --noEmit`, `npm run build`, `npm test` against live Docker `mysql:8.4` `flowforge_test`): `8` files, `19/19` tests passed (`4.91s`), including `tests/unit/cloudConfig.test.ts` (`5/5`).
-- Frontend (`npm run lint`, `format:check`, `typecheck`, `test:coverage`, `build`): `1` file, `5/5` passed (`1.67s`, `36%` Stmts / `37.7%` Lines); `VITE_API_BASE_URL=/api/v1` build verified clean with relative `/api/v1` and zero embedded secrets.
-- Playwright E2E + Axe (`npm run test:e2e`): `2/2` Chromium tests passed (`7.8s`) with zero serious/critical accessibility violations.
-- Docker builds & migration container verification: `flowforge-backend:phase13a` (`--target runner`, `1.3GB`), `flowforge-migrator:phase13a` (`--target migrator`, `1.63GB`), and `flowforge-frontend:phase13a` (`76.4MB` with `VITE_API_BASE_URL=/api/v1`) all built cleanly; `flowforge-migrator:phase13a` executed `npx prisma migrate deploy` against `host.docker.internal:3306/flowforge_test` cleanly and rejected production `npm run prisma:seed` without `ALLOW_DEMO_SEED=true`.
-- Remote GitHub Actions CI ([`50157602147`](https://github.com/AmriteshRanjan05/flowforge_workflow_platform/actions/runs/50157602147) on `main` merge `35bf93a`): **`success`** across `e2e` (`1m53s`, `2 passed`), `backend` (`55s`), `docker` (`2m20s` including real-MySQL `flowforge-migrator` verification), and `frontend` (`24s`); pre-merge PR #1 CI ([`50156147743`](https://github.com/AmriteshRanjan05/flowforge_workflow_platform/actions/runs/50156147743)) also **`success`**.
+- Backend (`npm run format`, `tsc --noEmit`, `eslint .`, `npm run build`, `npm test` against live Docker `mysql:8.4` `flowforge_test`): **`9` files, `27/27` tests passed (`5.76s`)**, including `tests/unit/securityControls.test.ts` (`6/6`), `tests/unit/cloudConfig.test.ts` (`5/5`), `tests/integration/security.test.ts` (`5/5`), and `tests/integration/tenantIsolation.test.ts` (`1/1`).
+- Frontend (`tsc --noEmit`, `eslint .`, `vitest run`, `vite build`): **`1` file, `5/5` passed (`1.17s`)**.
+- Playwright E2E + Axe (`npm run test:e2e`): **`2/2` Chromium tests passed (`7.2s`)** against live Express + Vite preview + MySQL 8.4.
+- Trivy scans (`trivy 0.77.0`): `trivy fs` (`0` secrets, `0` frontend npm vulns, `0` `backend/Dockerfile` misconfigs, `effect@3.20.0` + `frontend/Dockerfile DS-0002` noted above) and `trivy image flowforge-backend:phase13b2` (`0` Alpine OS CVEs; findings limited to `effect@3.20.0` and unused global `npm` CLI).
 
 ## Latest Architecture Decisions
 - Extracted `buttonClasses()` in `frontend/src/components/ui/Button.tsx` so navigation links styled as buttons render valid `<a>` elements without nested `<button>` tags.

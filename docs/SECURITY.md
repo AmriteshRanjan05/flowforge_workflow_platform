@@ -3,12 +3,14 @@
 ## 1. Authentication, Sessions & Rate Limiting
 - **Password storage:** Argon2id (`argon2` library) hashes per user; never logged (`pino` redacts `password`, `passwordHash`, `cookie`, `set-cookie`, `authorization`, `token`).
 - **Session transport:** Opaque 256-bit random tokens hashed with SHA-256 (`sessions.token_hash`), delivered in `HttpOnly`, `SameSite=Lax`, `Secure` (when `NODE_ENV=production`) cookies.
-- **Rate limiting (`backend/src/middleware/rateLimit.ts`):**
-  - `POST /api/v1/auth/register`: IP sliding-window limiter (`60` req / 15m default).
-  - `POST /api/v1/auth/login`: Dual-layer limiter — IP limiter (`60` req / 15m) + account-aware limiter (`15` req / 15m keyed by `sha256("email:" + normalizedEmail)`, preventing brute-force across rotating IPs without storing raw emails in limiter state or permanently locking accounts).
-  - `POST /api/v1/invitations/:token/accept`: IP limiter (`30` req / 15m) defending opaque invite tokens.
+- **Rate limiting (`backend/src/middleware/rateLimit.ts` + `backend/src/utils/clientIp.ts`):**
+  - `POST /api/v1/auth/register`: IP sliding-window limiter (`15` req / 15m default).
+  - `POST /api/v1/auth/login`: Dual-layer limiter — IP limiter (`40` req / 15m) + account-aware limiter (`15` req / 15m keyed by `sha256("email:" + normalizedEmail)`, preventing brute-force across rotating IPs without storing raw emails in limiter state or permanently locking accounts).
+  - `POST /api/v1/invitations/:token/accept`: IP limiter (`20` req / 15m) defending opaque invite tokens.
+  - **Authenticated API abuse limits:** Session routes (`60` req / 15m per user), organization creation (`15` req / 15m per user), per-user+org writes (`60` req / 1m) stacked with per-tenant write ceilings (`200` req / 1m per `organizationId`), standard org reads (`120` req / 1m), and expensive aggregation/audit reads (`/dashboard`, `/activity`: `30` req / 1m per user+org).
   - **Testability without bypass flags:** Limiters remain active across all environments; tests inject tight limits via `createApp({ rateLimits })` rather than relying on a `NODE_ENV === "test"` bypass.
-- **Trusted Proxy (`TRUST_PROXY`):** Defaults to `0` (`app.set("trust proxy", 0)`), ignoring spoofed `X-Forwarded-For` headers. When deployed behind a single AWS Application Load Balancer, configure **`TRUST_PROXY=1`** explicitly so `req.ip` reads the ALB-appended client hop accurately.
+- **Trusted Proxy (`TRUST_PROXY` + `TRUSTED_PROXY_CIDRS`):** Defaults to `0` (`app.set("trust proxy", 0)`), ignoring spoofed `X-Forwarded-For` and RFC 7239 `Forwarded` headers. When `TRUST_PROXY > 0` (e.g. `TRUST_PROXY=2` + `TRUSTED_PROXY_CIDRS=10.20.0.0/16` behind Vercel -> AWS API Gateway HTTP API -> VPC Link), `resolveClientIp()` walks `X-Forwarded-For`—or falls back to RFC 7239 `Forwarded` (`for=...`) when `X-Forwarded-For` is omitted by HTTP API—right-to-left, halting before malformed/obfuscated entries.
+- **Production CSP & Timeouts:** Swagger UI (`/api/docs`) is disabled by default when `NODE_ENV === "production"`, preserving full `helmet()` `Content-Security-Policy` headers on every response; `server.ts` configures `requestTimeout = 30s` and `headersTimeout = 10s`.
 - **Scaling limitation (Deferred):** Express `express-rate-limit` uses in-memory storage (single-instance). Deploying 2+ ECS Fargate tasks requires attaching a shared Redis store (`rate-limit-redis`).
 
 ## 2. CSRF & Content-Type Threat Model

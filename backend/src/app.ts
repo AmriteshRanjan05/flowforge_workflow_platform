@@ -15,18 +15,25 @@ import { errorHandler, notFoundHandler } from "./middleware/errorHandler.js";
 import { createCsrfOriginMiddleware, requireJsonContentType } from "./middleware/csrf.js";
 import { createAuthRateLimiters, type AuthRateLimitOptions } from "./middleware/rateLimit.js";
 import { requestIdMiddleware } from "./middleware/requestId.js";
-import { activityRouter } from "./modules/activity/activity.routes.js";
+import { activityRouter, createActivityRouter } from "./modules/activity/activity.routes.js";
 import { createAuthRouter } from "./modules/auth/auth.routes.js";
-import { commentsRouter } from "./modules/comments/comments.routes.js";
-import { dashboardRouter } from "./modules/dashboard/dashboard.routes.js";
-import { instancesRouter } from "./modules/instances/instances.routes.js";
+import { commentsRouter, createCommentsRouter } from "./modules/comments/comments.routes.js";
+import { createDashboardRouter, dashboardRouter } from "./modules/dashboard/dashboard.routes.js";
+import { createInstancesRouter, instancesRouter } from "./modules/instances/instances.routes.js";
 import {
   createInvitationsAcceptRouter,
+  createOrgMembershipsRouter,
   orgMembershipsRouter,
 } from "./modules/memberships/memberships.routes.js";
-import { notificationsRouter } from "./modules/notifications/notifications.routes.js";
-import { organizationsRouter } from "./modules/organizations/organizations.routes.js";
-import { workflowsRouter } from "./modules/workflows/workflows.routes.js";
+import {
+  createNotificationsRouter,
+  notificationsRouter,
+} from "./modules/notifications/notifications.routes.js";
+import {
+  createOrganizationsRouter,
+  organizationsRouter,
+} from "./modules/organizations/organizations.routes.js";
+import { createWorkflowsRouter, workflowsRouter } from "./modules/workflows/workflows.routes.js";
 
 function loadOpenApiSpec(): Record<string, unknown> {
   const currentDir = path.dirname(fileURLToPath(import.meta.url));
@@ -39,13 +46,21 @@ function loadOpenApiSpec(): Record<string, unknown> {
 
 export interface AppOptions {
   trustProxy?: number;
+  trustedProxyCidrs?: string[];
+  enableApiDocs?: boolean;
   rateLimits?: AuthRateLimitOptions;
 }
 
 export function createApp(options: AppOptions = {}) {
   const app = express();
   const trustProxy = options.trustProxy ?? env.TRUST_PROXY;
-  const authRateLimiters = createAuthRateLimiters(options.rateLimits);
+  const trustedProxyCidrs = options.trustedProxyCidrs ?? env.TRUSTED_PROXY_CIDRS;
+  const enableApiDocs = options.enableApiDocs ?? env.NODE_ENV !== "production";
+  const authRateLimiters = createAuthRateLimiters({
+    ...options.rateLimits,
+    trustProxy,
+    trustedProxyCidrs,
+  });
 
   const allowedCorsOrigins = new Set(
     env.CORS_ORIGIN.split(",")
@@ -84,15 +99,17 @@ export function createApp(options: AppOptions = {}) {
   app.get("/api/docs.json", (_req, res) => {
     res.status(200).json(openApiSpec);
   });
-  app.use(
-    "/api/docs",
-    (_req: express.Request, res: express.Response, next: express.NextFunction) => {
-      res.removeHeader("Content-Security-Policy");
-      next();
-    },
-    swaggerUi.serve,
-    swaggerUi.setup(openApiSpec),
-  );
+  if (enableApiDocs) {
+    app.use(
+      "/api/docs",
+      (_req: express.Request, res: express.Response, next: express.NextFunction) => {
+        res.removeHeader("Content-Security-Policy");
+        next();
+      },
+      swaggerUi.serve,
+      swaggerUi.setup(openApiSpec),
+    );
+  }
 
   app.get("/api/v1/health", async (_req, res) => {
     const dbUp = await checkDatabaseHealth();
@@ -108,19 +125,48 @@ export function createApp(options: AppOptions = {}) {
     });
   });
 
+  const useDefaultRouters =
+    options.rateLimits === undefined &&
+    options.trustProxy === undefined &&
+    options.trustedProxyCidrs === undefined;
+
   app.use("/api/v1/auth", createAuthRouter(authRateLimiters));
   app.use(
     "/api/v1/invitations",
     createInvitationsAcceptRouter(authRateLimiters.inviteAcceptLimiter),
   );
-  app.use("/api/v1/orgs", organizationsRouter);
-  app.use("/api/v1/orgs/:orgId", orgMembershipsRouter);
-  app.use("/api/v1/orgs/:orgId/workflows", workflowsRouter);
-  app.use("/api/v1/orgs/:orgId/instances", instancesRouter);
-  app.use("/api/v1/orgs/:orgId/instances/:instanceId/comments", commentsRouter);
-  app.use("/api/v1/orgs/:orgId/activity", activityRouter);
-  app.use("/api/v1/orgs/:orgId/notifications", notificationsRouter);
-  app.use("/api/v1/orgs/:orgId/dashboard", dashboardRouter);
+  app.use(
+    "/api/v1/orgs",
+    useDefaultRouters ? organizationsRouter : createOrganizationsRouter(authRateLimiters),
+  );
+  app.use(
+    "/api/v1/orgs/:orgId",
+    useDefaultRouters ? orgMembershipsRouter : createOrgMembershipsRouter(authRateLimiters),
+  );
+  app.use(
+    "/api/v1/orgs/:orgId/workflows",
+    useDefaultRouters ? workflowsRouter : createWorkflowsRouter(authRateLimiters),
+  );
+  app.use(
+    "/api/v1/orgs/:orgId/instances",
+    useDefaultRouters ? instancesRouter : createInstancesRouter(authRateLimiters),
+  );
+  app.use(
+    "/api/v1/orgs/:orgId/instances/:instanceId/comments",
+    useDefaultRouters ? commentsRouter : createCommentsRouter(authRateLimiters),
+  );
+  app.use(
+    "/api/v1/orgs/:orgId/activity",
+    useDefaultRouters ? activityRouter : createActivityRouter(authRateLimiters),
+  );
+  app.use(
+    "/api/v1/orgs/:orgId/notifications",
+    useDefaultRouters ? notificationsRouter : createNotificationsRouter(authRateLimiters),
+  );
+  app.use(
+    "/api/v1/orgs/:orgId/dashboard",
+    useDefaultRouters ? dashboardRouter : createDashboardRouter(authRateLimiters),
+  );
 
   app.use(notFoundHandler);
   app.use(errorHandler);
