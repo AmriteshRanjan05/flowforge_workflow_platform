@@ -14,18 +14,41 @@ COPY src ./src
 ENV DATABASE_URL="mysql://placeholder:placeholder@127.0.0.1:3306/flowforge"
 RUN npx prisma generate && npm run build
 
+# Dedicated production migrator image containing Prisma CLI + tsx for schema deploy and controlled seeding.
+FROM node:22-alpine AS migrator
+WORKDIR /app
+
+RUN addgroup -S flowforge && adduser -S -G flowforge flowforge
+
+COPY --from=builder /app/package.json ./package.json
+COPY --from=builder /app/package-lock.json ./package-lock.json
+COPY --from=builder /app/node_modules ./node_modules
+COPY --from=builder /app/prisma ./prisma
+COPY --from=builder /app/prisma.config.ts ./prisma.config.ts
+COPY --from=builder /app/src ./src
+COPY certs ./certs
+
+ENV NODE_ENV=production
+ENV DB_SSL_CA_PATH=/app/certs/rds-global-bundle.pem
+RUN chown -R flowforge:flowforge /app
+USER flowforge
+
+CMD ["npx", "prisma", "migrate", "deploy"]
+
+# Minimal production API runtime image (excludes devDependencies such as Prisma CLI and tsx).
 FROM node:22-alpine AS runner
 WORKDIR /app
 
 ENV NODE_ENV=production
+ENV DB_SSL_MODE=verify_full
+ENV DB_SSL_CA_PATH=/app/certs/rds-global-bundle.pem
 RUN addgroup -S flowforge && adduser -S -G flowforge flowforge
 
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev && npm cache clean --force
 
 COPY --from=builder /app/dist ./dist
-COPY --from=builder /app/prisma ./prisma
-COPY --from=builder /app/prisma.config.ts ./prisma.config.ts
+COPY certs ./certs
 
 RUN chown -R flowforge:flowforge /app
 USER flowforge

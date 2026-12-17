@@ -140,9 +140,31 @@ jobs:
 
   docker:
     runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: flowforge_root_dev_password
+          MYSQL_DATABASE: flowforge_migtest
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost -u root -pflowforge_root_dev_password"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=15
     steps:
       - uses: actions/checkout@v4
-      - name: Build FlowForge backend image
-        run: docker build -t flowforge-backend:ci ./backend
-      - name: Build FlowForge frontend image
-        run: docker build -t flowforge-frontend:ci ./frontend
+      - name: Build FlowForge runtime backend image
+        run: docker build --target runner -t flowforge-backend:ci ./backend
+      - name: Build FlowForge migrator image
+        run: docker build --target migrator -t flowforge-migrator:ci ./backend
+      - name: Verify migrator image executes Prisma migrate deploy cleanly against MySQL
+        run: >-
+          docker run --rm --network host
+          -e NODE_ENV=development
+          -e DATABASE_URL=mysql://root:flowforge_root_dev_password@127.0.0.1:3306/flowforge_migtest
+          -e SESSION_SECRET=ci-only-placeholder-migrator-secret-32c
+          flowforge-migrator:ci
+      - name: Build FlowForge frontend image with relative /api/v1
+        run: docker build --build-arg VITE_API_BASE_URL=/api/v1 -t flowforge-frontend:ci ./frontend

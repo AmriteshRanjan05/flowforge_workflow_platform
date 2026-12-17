@@ -3,7 +3,21 @@ import { prisma } from "../src/config/prisma.js";
 import { hashPassword } from "../src/utils/crypto.js";
 
 async function seed() {
-  const demoPassword = process.env.SEED_DEMO_PASSWORD || "ChangeMe-123!";
+  const isProd = process.env.NODE_ENV === "production";
+  if (isProd && process.env.ALLOW_DEMO_SEED !== "true") {
+    throw new Error(
+      "Refusing to seed default demo credentials in production without ALLOW_DEMO_SEED=true",
+    );
+  }
+
+  const explicitPassword = process.env.SEED_DEMO_PASSWORD?.trim();
+  if (isProd && (!explicitPassword || explicitPassword.length < 12)) {
+    throw new Error(
+      "SEED_DEMO_PASSWORD (>= 12 chars) must be explicitly set when seeding in production",
+    );
+  }
+
+  const demoPassword = explicitPassword || "ChangeMe-123!";
   const passwordHash = await hashPassword(demoPassword);
 
   const owner = await prisma.user.upsert({
@@ -100,7 +114,8 @@ async function seed() {
         data: {
           organizationId: acme.id,
           name: "Employee Onboarding",
-          description: "Standard cross-team onboarding workflow from HR intake to active day-1 readiness.",
+          description:
+            "Standard cross-team onboarding workflow from HR intake to active day-1 readiness.",
           status: "ACTIVE",
           createdById: admin.id,
         },

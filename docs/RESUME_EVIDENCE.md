@@ -18,12 +18,13 @@ Strict honesty policy: Every item below reflects actual implemented code, execut
 - Backend Vitest + Supertest integration & unit tests against real Docker MySQL 8.4 (`7` files, `14/14` tests passed), including cross-tenant `403`/`404` IDOR isolation checks, RBAC enforcement, state-machine transition validation, DB constraints & atomic rollback invariants (`constraintsAndTransactions.test.ts`), `TRUST_PROXY` / rate-limit / `Origin` + `Sec-Fetch-Site` security checks (`security.test.ts`), and `npm audit` verification
 - Frontend Vitest + React Testing Library tests (`1` file, `5/5` tests passed)
 - Reproducible Playwright Chromium E2E + `@axe-core/playwright` accessibility suite (`2/2` passed against live Express + Vite preview + MySQL 8.4 with zero mocked APIs), verifying multi-tenant lifecycle, reload persistence, cross-org `403`, logout session invalidation, and zero serious/critical accessibility violations
+- Phase 13A cloud-readiness controls (`cloudConfig.test.ts`, `flowforge-migrator` Docker build + real-MySQL `prisma migrate deploy` execution check, production demo-seed guard, and relative `/api/v1` Vite build)
 
 ## 4. Verified Measurable Results
-- Backend: `7` test files / `14/14` tests passed (`5.11s`) against real MySQL 8.4; `@vitest/coverage-v8` baseline `78.76%` Statements / `79.13%` Lines; `eslint`, `prettier`, `tsc`, and `build` passed.
-- Frontend: `1` test file / `5/5` tests passed (`1.46s`); `@vitest/coverage-v8` baseline `36%` Statements / `37.7%` Lines; `eslint`, `prettier`, `tsc`, and `vite build` (`242ms`) passed.
-- Playwright + Axe E2E: `2/2` Chromium tests passed (`6.2s`) end-to-end against real MySQL 8.4.
-- GitHub Actions CI: includes automated `backend` (`npm run test:coverage` + MySQL 8.4), `frontend` (`npm run test:coverage`), `e2e` (MySQL 8.4 + seeded Playwright Chromium + Axe), and `docker` jobs.
+- Backend: `8` test files / `19/19` tests passed (`4.91s`) against real MySQL 8.4; `eslint`, `prettier`, `tsc`, and `build` passed.
+- Frontend: `1` test file / `5/5` tests passed (`1.67s`); `eslint`, `prettier`, `tsc`, and `vite build` passed (including `VITE_API_BASE_URL=/api/v1`).
+- Playwright + Axe E2E: `2/2` Chromium tests passed (`7.8s`) end-to-end against real MySQL 8.4.
+- Docker targets: `flowforge-backend` (`--target runner`, `1.3GB`), `flowforge-migrator` (`--target migrator`, `1.63GB`), and `flowforge-frontend` (`76.4MB`) built cleanly; migrator verified against `flowforge_test` MySQL.
 - Cross-tenant test suite: verified `12` direct cross-org `403` blocks and `8` mixed-ID IDOR `404` blocks with zero data leakage.
 
 ## 5. Safe Resume Claims (FlowForge)

@@ -47,13 +47,25 @@ export function createApp(options: AppOptions = {}) {
   const trustProxy = options.trustProxy ?? env.TRUST_PROXY;
   const authRateLimiters = createAuthRateLimiters(options.rateLimits);
 
+  const allowedCorsOrigins = new Set(
+    env.CORS_ORIGIN.split(",")
+      .map((s) => s.trim().replace(/\/+$/, ""))
+      .filter(Boolean),
+  );
+
   app.set("trust proxy", trustProxy);
   app.disable("x-powered-by");
   app.use(requestIdMiddleware);
   app.use(helmet());
   app.use(
     cors({
-      origin: env.CORS_ORIGIN,
+      origin: (origin, callback) => {
+        if (!origin || allowedCorsOrigins.has(origin.replace(/\/+$/, ""))) {
+          callback(null, true);
+          return;
+        }
+        callback(null, false);
+      },
       credentials: true,
     }),
   );
