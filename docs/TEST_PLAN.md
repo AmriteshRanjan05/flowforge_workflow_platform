@@ -35,3 +35,6 @@
     - Cross-tenant isolation (12 direct cross-org 403 checks + 8 mixed-ID IDOR 404 checks with zero data leakage): `1/1` passed.
     - Workflow graph validation, DRAFT instance rejection, stage transition state machine & role gates, terminal `completedAt`, comments, pagination/filtering (`overdue`, `search`), notifications, activity log, and real MySQL dashboard aggregates: `1/1` passed.
   - Seed & migration verification: `prisma migrate dev --name init` (`flowforge`), `prisma migrate deploy` (`flowforge_test`), and idempotent `npm run prisma:seed` (run twice consecutively) all passed.
+- **Phase 3 (2026-12-17):**
+  - Frontend (`vitest run` with jsdom + React Testing Library, `src/tests/App.test.tsx`): `1` test file, `5/5` tests passed (unauthenticated redirect + login error alert, dashboard KPIs & status/stage/activity render, instance detail stage transition flow, workflow template editor submission, workspace creation).
+  - Frontend static checks & build: `eslint` (0 errors, React 19 `set-state-in-effect` clean), `prettier --check`, `tsc --noEmit`, and `vite build` (`253ms`) all passed.
