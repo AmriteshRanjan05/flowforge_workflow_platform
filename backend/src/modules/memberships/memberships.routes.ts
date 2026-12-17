@@ -1,5 +1,6 @@
-import { Router } from "express";
+import { Router, type RequestHandler } from "express";
 import { requireAuth } from "../../middleware/auth.js";
+import { createAuthRateLimiters } from "../../middleware/rateLimit.js";
 import { requireOrgMembership, requireOrgRole } from "../../middleware/tenant.js";
 import {
   acceptInvitationHandler,
@@ -39,5 +40,11 @@ orgMembershipsRouter.delete(
   revokeInvitationHandler,
 );
 
-export const invitationsAcceptRouter = Router();
-invitationsAcceptRouter.post("/:token/accept", requireAuth, acceptInvitationHandler);
+export function createInvitationsAcceptRouter(inviteAcceptLimiter?: RequestHandler) {
+  const router = Router();
+  const limiter = inviteAcceptLimiter ?? createAuthRateLimiters().inviteAcceptLimiter;
+  router.post("/:token/accept", limiter, requireAuth, acceptInvitationHandler);
+  return router;
+}
+
+export const invitationsAcceptRouter = createInvitationsAcceptRouter();

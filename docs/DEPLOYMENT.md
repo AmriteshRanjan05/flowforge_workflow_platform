@@ -13,6 +13,8 @@
 | `DATABASE_URL` | `127.0.0.1:3306` Docker MySQL | Private RDS MySQL endpoint with SSL (`?ssl=true`) | `backend/src/config/prisma.ts` |
 | `CORS_ORIGIN` | `http://localhost:5173` | Exact CloudFront/custom HTTPS origin (comma-separated if needed) | `backend/src/app.ts` |
 | Logging | Pino pretty/info | JSON structured stdout (`pino`) with password/cookie redaction | `backend/src/config/logger.ts` |
+| Proxy & Rate Limit | `TRUST_PROXY=0` (`localhost`) | **`TRUST_PROXY=1`** behind single AWS ALB so `req.ip` reads client IP rather than ALB IP | `backend/src/config/env.ts`, `backend/src/middleware/rateLimit.ts` |
+| CSRF & Media Type | Same-origin localhost | Set `CORS_ORIGIN` to exact HTTPS app origin; `Origin`/`Sec-Fetch-Site` checked automatically | `backend/src/middleware/csrf.ts` |
 | Security Headers | Helmet defaults | `helmet()` + Nginx SPA headers (`nosniff`, `DENY`, `strict-origin-when-cross-origin`) | `backend/src/app.ts`, `frontend/nginx.conf` |
 | Health Check | `GET /api/v1/health` | Runs `SELECT 1` via Prisma; target group check every 30s | `backend/src/app.ts`, `backend/Dockerfile` |
 | Graceful Shutdown | `SIGINT` / `SIGTERM` | Closes HTTP server and calls `prisma.$disconnect()` | `backend/src/server.ts` |

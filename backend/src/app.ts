@@ -12,14 +12,16 @@ import { env } from "./config/env.js";
 import { logger } from "./config/logger.js";
 import { checkDatabaseHealth } from "./config/prisma.js";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler.js";
+import { createCsrfOriginMiddleware, requireJsonContentType } from "./middleware/csrf.js";
+import { createAuthRateLimiters, type AuthRateLimitOptions } from "./middleware/rateLimit.js";
 import { requestIdMiddleware } from "./middleware/requestId.js";
 import { activityRouter } from "./modules/activity/activity.routes.js";
-import { authRouter } from "./modules/auth/auth.routes.js";
+import { createAuthRouter } from "./modules/auth/auth.routes.js";
 import { commentsRouter } from "./modules/comments/comments.routes.js";
 import { dashboardRouter } from "./modules/dashboard/dashboard.routes.js";
 import { instancesRouter } from "./modules/instances/instances.routes.js";
 import {
-  invitationsAcceptRouter,
+  createInvitationsAcceptRouter,
   orgMembershipsRouter,
 } from "./modules/memberships/memberships.routes.js";
 import { notificationsRouter } from "./modules/notifications/notifications.routes.js";
@@ -35,9 +37,17 @@ function loadOpenApiSpec(): Record<string, unknown> {
   return yaml.parse(raw) as Record<string, unknown>;
 }
 
-export function createApp() {
-  const app = express();
+export interface AppOptions {
+  trustProxy?: number;
+  rateLimits?: AuthRateLimitOptions;
+}
 
+export function createApp(options: AppOptions = {}) {
+  const app = express();
+  const trustProxy = options.trustProxy ?? env.TRUST_PROXY;
+  const authRateLimiters = createAuthRateLimiters(options.rateLimits);
+
+  app.set("trust proxy", trustProxy);
   app.disable("x-powered-by");
   app.use(requestIdMiddleware);
   app.use(helmet());
@@ -48,6 +58,8 @@ export function createApp() {
     }),
   );
   app.use(cookieParser());
+  app.use(createCsrfOriginMiddleware());
+  app.use(requireJsonContentType);
   app.use(express.json({ limit: "1mb" }));
   app.use(
     pinoHttp({
@@ -84,8 +96,11 @@ export function createApp() {
     });
   });
 
-  app.use("/api/v1/auth", authRouter);
-  app.use("/api/v1/invitations", invitationsAcceptRouter);
+  app.use("/api/v1/auth", createAuthRouter(authRateLimiters));
+  app.use(
+    "/api/v1/invitations",
+    createInvitationsAcceptRouter(authRateLimiters.inviteAcceptLimiter),
+  );
   app.use("/api/v1/orgs", organizationsRouter);
   app.use("/api/v1/orgs/:orgId", orgMembershipsRouter);
   app.use("/api/v1/orgs/:orgId/workflows", workflowsRouter);

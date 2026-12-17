@@ -28,3 +28,8 @@
 ## ADR-006: GitHub Repository Naming Alignment
 - **Context:** Master prompt proposed `flowforge-workflow-platform`, while GitHub (`AmriteshRanjan05`) already had `flowforge_workflow_platform`. User confirmed continuing with existing repositories.
 - **Decision:** Keep local directory as `flowforge-workflow-platform/` and push to `https://github.com/AmriteshRanjan05/flowforge_workflow_platform.git`.
+
+## ADR-007: Configurable Single-Hop `TRUST_PROXY`, Hashed Login Limits, and Origin/Fetch-Metadata CSRF
+- **Context:** Rate limiting based solely on `req.ip` fails behind an ALB if `trust proxy` is `0`, yet blindly enabling `trust proxy` enables `X-Forwarded-For` spoofing; additionally, `SameSite=Lax` alone does not protect sibling subdomains or bodyless POST endpoints.
+- **Decision:** Keep `TRUST_PROXY=0` by default (`1` behind single AWS ALB), apply both IP-based and SHA-256-hashed email login throttling plus invitation-acceptance limits without `NODE_ENV === "test"` bypasses, and validate `Origin`/`Sec-Fetch-Site` + `Content-Type: application/json` on unsafe JSON routes (`src/middleware/csrf.ts`).
+- **Trade-offs:** In-memory `express-rate-limit` counters protect a single instance (Redis store needed for multi-replica clusters); non-browser clients omitting `Origin` remain supported while cross-site/same-site sibling-subdomain browser requests without allowed `Origin` are blocked (`403`).

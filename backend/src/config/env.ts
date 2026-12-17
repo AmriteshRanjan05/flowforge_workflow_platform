@@ -10,6 +10,7 @@ const envSchema = z.object({
   SESSION_TTL_HOURS: z.coerce.number().int().min(1).max(720).default(168),
   COOKIE_NAME: z.string().min(1).default("flowforge_session"),
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).default("info"),
+  TRUST_PROXY: z.coerce.number().int().min(0).max(5).default(0),
 });
 
 const parsed = envSchema.safeParse(process.env);

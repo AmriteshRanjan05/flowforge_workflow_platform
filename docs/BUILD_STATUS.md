@@ -1,8 +1,8 @@
 # Build Status — FlowForge
 
 ## Current Phase
-- **Current Phase:** Phase 10 — Final Engineering and Resume Review *(Complete)*
-- **Exact Next Task:** Portfolio project complete; ready for demonstration, interviews, and optional approved AWS deployment.
+- **Current Phase:** Phase 11 — Security Audit and Hardening *(Complete)*
+- **Exact Next Task:** Both repositories hardened and verified locally and on GitHub Actions; ready for optional approved AWS deployment.
 
 ## Git Status
 - **Current Branch:** `main` (tracking `origin/main` at `https://github.com/AmriteshRanjan05/flowforge_workflow_platform.git`)
@@ -17,13 +17,17 @@
 - [x] Phase 9: Added multi-stage `backend/Dockerfile`, `frontend/Dockerfile`, `frontend/nginx.conf`, and `.dockerignore` files; verified `docker build` for both images; updated CI with `docker` build verification job; wrote comprehensive AWS reference architecture, Kubernetes vs. ECS Fargate evaluation, and `docs/DEMO_SCRIPT.md`.
 - [x] Phase 10: Final security, DB design, test verification (`10/10` backend MySQL tests `4.21s`, `5/5` frontend tests `3.16s`), GitHub metadata (`AmriteshRanjan05/flowforge_workflow_platform`), and resume evidence audit completed.
 - [x] CI Verification: Fixed `.github/workflows/ci.yml` (`DATABASE_URL` passed to `npx prisma generate`); verified remote GitHub Actions run [`50088564177`](https://github.com/AmriteshRanjan05/flowforge_workflow_platform/actions/runs/50088564177) succeeded across all jobs (`frontend` `31s`, `backend` `1m19s`, `docker` `1m8s`).
+- [x] Phase 11: Implemented `TRUST_PROXY=0` safe default (`TRUST_PROXY=1` ALB docs), dual IP + SHA-256-hashed email login throttling, invitation-acceptance rate limiting without test-only bypasses, `Origin`/`Sec-Fetch-Site` CSRF guard + JSON `Content-Type` enforcement (`src/middleware/csrf.ts`), threat model (`docs/SECURITY.md`), and integration security tests (`tests/integration/security.test.ts`).
 
 ## Incomplete Tasks
 - None for FlowForge MVP (Phases 1–4 complete; Phase 9 covers cross-project deployment & portfolio polish after Nexus).
 
 ## Known Bugs / Blockers
-- **Dev-only audit note:** `npm audit` in `backend/` reports 3 high advisories for `effect <=3.22.0` inside dev-only `prisma` CLI (`@prisma/config`), not in runtime dependencies.
+- **Dev-only audit note:** `npm audit` and `npm audit --omit=dev` in `backend/` report 3 high advisories (`GHSA-7589-6fvf-x4pw` / `effect@3.20.0` ReDoS via `@prisma/config@7.10.1` -> `prisma@7.10.1`), confirmed CLI-only (`npm ls effect`) and not invoked at Express runtime; do not force-downgrade to Prisma 6.
 - **Engine warning:** `vitest@5.1.2` prints `EBADENGINE` warning on Node `v25.2.1` (tests execute cleanly).
+- **Phase 11 Security Status (`docs/SECURITY.md`):**
+  - Implemented & verified: `TRUST_PROXY=0` default, IP + hashed-account login throttling, `/invitations/:token/accept` rate limiting, `Origin`/`Sec-Fetch-Site` CSRF + JSON `Content-Type` middleware (`6` test files / `13/13` backend tests passed in `3.91s`).
+  - Remaining / Deferred: Single-instance in-memory rate-limit counters (Redis store required for multi-replica scaling); `effect@3.20.0` (`GHSA-7589-6fvf-x4pw`) CLI-only advisory remains unresolved upstream in `@prisma/config@7.10.1`.
 
 ## Tests Executed & Actual Results
 - Backend `npm test` (real MySQL 8.4 `flowforge_test`): `5` files, `10/10` tests passed in `3.29s`; `lint`, `format:check`, `typecheck`, `build` passed.
