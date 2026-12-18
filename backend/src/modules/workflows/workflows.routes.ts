@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { requireAuth } from "../../middleware/auth.js";
+import { createAuthRateLimiters, type AppRateLimiters } from "../../middleware/rateLimit.js";
 import { requireOrgMembership, requireOrgRole } from "../../middleware/tenant.js";
 import {
   createWorkflowHandler,
@@ -9,16 +10,36 @@ import {
   updateWorkflowStatusHandler,
 } from "./workflows.controller.js";
 
-export const workflowsRouter = Router({ mergeParams: true });
+export function createWorkflowsRouter(limiters: AppRateLimiters = createAuthRateLimiters()) {
+  const router = Router({ mergeParams: true });
 
-workflowsRouter.use(requireAuth, requireOrgMembership);
+  router.use(requireAuth, requireOrgMembership);
 
-workflowsRouter.get("/", listWorkflowsHandler);
-workflowsRouter.get("/:workflowId", getWorkflowHandler);
-workflowsRouter.post("/", requireOrgRole("OWNER", "ADMIN"), createWorkflowHandler);
-workflowsRouter.patch("/:workflowId", requireOrgRole("OWNER", "ADMIN"), updateWorkflowHandler);
-workflowsRouter.patch(
-  "/:workflowId/status",
-  requireOrgRole("OWNER", "ADMIN"),
-  updateWorkflowStatusHandler,
-);
+  router.get("/", limiters.orgReadLimiter, listWorkflowsHandler);
+  router.get("/:workflowId", limiters.orgReadLimiter, getWorkflowHandler);
+  router.post(
+    "/",
+    requireOrgRole("OWNER", "ADMIN"),
+    limiters.orgWriteLimiter,
+    limiters.orgTenantWriteLimiter,
+    createWorkflowHandler,
+  );
+  router.patch(
+    "/:workflowId",
+    requireOrgRole("OWNER", "ADMIN"),
+    limiters.orgWriteLimiter,
+    limiters.orgTenantWriteLimiter,
+    updateWorkflowHandler,
+  );
+  router.patch(
+    "/:workflowId/status",
+    requireOrgRole("OWNER", "ADMIN"),
+    limiters.orgWriteLimiter,
+    limiters.orgTenantWriteLimiter,
+    updateWorkflowStatusHandler,
+  );
+
+  return router;
+}
+
+export const workflowsRouter = createWorkflowsRouter();

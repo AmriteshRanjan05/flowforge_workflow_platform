@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { requireAuth } from "../../middleware/auth.js";
+import { createAuthRateLimiters, type AppRateLimiters } from "../../middleware/rateLimit.js";
 import { requireOrgMembership } from "../../middleware/tenant.js";
 import {
   listNotificationsHandler,
@@ -7,10 +8,26 @@ import {
   markNotificationReadHandler,
 } from "./notifications.controller.js";
 
-export const notificationsRouter = Router({ mergeParams: true });
+export function createNotificationsRouter(limiters: AppRateLimiters = createAuthRateLimiters()) {
+  const router = Router({ mergeParams: true });
 
-notificationsRouter.use(requireAuth, requireOrgMembership);
+  router.use(requireAuth, requireOrgMembership);
 
-notificationsRouter.get("/", listNotificationsHandler);
-notificationsRouter.post("/read-all", markAllNotificationsReadHandler);
-notificationsRouter.patch("/:notificationId/read", markNotificationReadHandler);
+  router.get("/", limiters.orgReadLimiter, listNotificationsHandler);
+  router.post(
+    "/read-all",
+    limiters.orgWriteLimiter,
+    limiters.orgTenantWriteLimiter,
+    markAllNotificationsReadHandler,
+  );
+  router.patch(
+    "/:notificationId/read",
+    limiters.orgWriteLimiter,
+    limiters.orgTenantWriteLimiter,
+    markNotificationReadHandler,
+  );
+
+  return router;
+}
+
+export const notificationsRouter = createNotificationsRouter();

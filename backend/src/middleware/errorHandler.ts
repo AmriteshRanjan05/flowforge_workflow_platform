@@ -5,7 +5,8 @@ import { logger } from "../config/logger.js";
 import { AppError } from "../utils/appError.js";
 
 export function notFoundHandler(req: Request, _res: Response, next: NextFunction): void {
-  next(new AppError(404, "NOT_FOUND", `Route ${req.method} ${req.originalUrl} not found`));
+  const safePath = req.path.slice(0, 120);
+  next(new AppError(404, "NOT_FOUND", `Route ${req.method} ${safePath} not found`));
 }
 
 export function errorHandler(err: unknown, req: Request, res: Response, _next: NextFunction): void {
@@ -59,7 +60,26 @@ export function errorHandler(err: unknown, req: Request, res: Response, _next: N
     }
   }
 
-  logger.error({ err, requestId, path: req.originalUrl, method: req.method }, "Unhandled error");
+  if (
+    typeof err === "object" &&
+    err !== null &&
+    "type" in err &&
+    (err as { type?: unknown }).type === "entity.too.large"
+  ) {
+    res.status(413).json({
+      error: {
+        code: "PAYLOAD_TOO_LARGE",
+        message: "Request body exceeds maximum allowed size",
+        requestId,
+      },
+    });
+    return;
+  }
+
+  logger.error(
+    { err, requestId, path: req.path.slice(0, 120), method: req.method },
+    "Unhandled error",
+  );
 
   res.status(500).json({
     error: {

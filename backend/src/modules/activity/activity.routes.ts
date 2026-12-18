@@ -1,9 +1,16 @@
 import { Router } from "express";
 import { requireAuth } from "../../middleware/auth.js";
+import { createAuthRateLimiters, type AppRateLimiters } from "../../middleware/rateLimit.js";
 import { requireOrgMembership } from "../../middleware/tenant.js";
 import { listActivityHandler } from "./activity.controller.js";
 
-export const activityRouter = Router({ mergeParams: true });
+export function createActivityRouter(limiters: AppRateLimiters = createAuthRateLimiters()) {
+  const router = Router({ mergeParams: true });
 
-activityRouter.use(requireAuth, requireOrgMembership);
-activityRouter.get("/", listActivityHandler);
+  router.use(requireAuth, requireOrgMembership);
+  router.get("/", limiters.expensiveReadLimiter, listActivityHandler);
+
+  return router;
+}
+
+export const activityRouter = createActivityRouter();

@@ -45,7 +45,15 @@ ENV DB_SSL_CA_PATH=/app/certs/rds-global-bundle.pem
 RUN addgroup -S flowforge && adduser -S -G flowforge flowforge
 
 COPY package.json package-lock.json ./
-RUN npm ci --omit=dev && npm cache clean --force
+RUN npm ci --omit=dev \
+  && npm cache clean --force \
+  && rm -rf /app/node_modules/effect /app/node_modules/prisma /app/node_modules/@prisma/config \
+            /app/node_modules/@prisma/dev /app/node_modules/@prisma/engines \
+            /app/node_modules/@prisma/engines-version /app/node_modules/@prisma/fetch-engine \
+            /app/node_modules/@prisma/query-plan-executor /app/node_modules/@prisma/streams-local \
+            /app/node_modules/@prisma/studio-core \
+            /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+            /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
 
 COPY --from=builder /app/dist ./dist
 COPY certs ./certs
